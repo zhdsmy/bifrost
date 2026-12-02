@@ -118,7 +118,8 @@ Bifrost supports connecting as a client to self-hosted control servers (containe
 ### Coexistence with Transparent Proxy Plugins
 
 - Transparent proxy plugins (e.g., heimdall, merlinclash, fancyss) must bypass `100.64.0.0/10` and any accepted remote subnets so tailnet traffic is not intercepted.
-- If another plugin repeatedly inserts rules ahead of Bifrost's chains, the watchdog restores ordering and logs a notice in `/tmp/bifrost-run/bifrost.log`; adjust rule ordering or bypass lists in the other plugin if they contend.
+- When another plugin inserts an unconditional jump at the top of an iptables chain (such as Lucky's `-j LUCKY`), Bifrost stays below it and does not contend. That plugin's rules see packets first. For example, tailnet devices can still reach the ports it opens when Allow Tailnet Access to Router is off.
+- When another plugin inserts a conditional rule at the top, the watchdog moves Bifrost's jump back to the top and logs it in the system log and in `/tmp/bifrost-run/bifrost.log`. If the other plugin keeps moving its rule back, adjust its rule ordering or bypass lists.
 
 ### CLI Notes
 

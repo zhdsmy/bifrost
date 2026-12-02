@@ -675,7 +675,7 @@ iptables -t filter -D INPUT -j BIFROST_INPUT
 iptables -t filter -I FORWARD 1 -j ACCEPT
 : >"$MOCK_STATE/syslog.log"
 ok ev-fw-repair watchdog_run
-has ev-fw-line "fw: firewall rules missing (v4 filter/INPUT jump missing, v4 filter/FORWARD jump not first or repeated); last nat-start 10" "$(syslog)"
+has ev-fw-line "fw: firewall rules missing (v4 filter/INPUT jump missing, v4 filter/FORWARD jump misplaced or repeated); last nat-start 10" "$(syslog)"
 has ev-fw-reapplied "s ago; re-applied" "$(syslog)"
 rm -f "$BIFROST_RUN/nat_start.last"
 iptables -t filter -D INPUT -j BIFROST_INPUT

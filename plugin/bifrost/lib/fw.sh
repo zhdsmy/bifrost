@@ -97,17 +97,20 @@ _fw_probe_chain() {
     return 0
 }
 
-# _fw_jump_is_first <cmd> <table> <parent> <chain>
-_fw_jump_is_first() {
-    "$1" -t "$2" -S "$3" 2>/dev/null | awk -v parent="$3" -v chain="$4" '
-        $1 == "-A" && $2 == parent {
-            rules++
-            if (NF == 4 && $3 == "-j" && $4 == chain) {
-                jumps++
-                if (rules == 1) first = 1
-            }
+# _fw_jump_placed <cmd> <table> <parent> <chain>: <parent> has one jump to
+# <chain>, and only unconditional jumps to user chains come before it. Some
+# plugins (Lucky) move their own jump back to the top on a timer, so moving
+# ours above theirs would never settle (PLAN 9.4). The whole table is read
+# because user chains are known only from its -N lines.
+_fw_jump_placed() {
+    "$1" -t "$2" -S 2>/dev/null | awk -v parent="$3" -v chain="$4" '
+        $1 == "-N" { user[$2] = 1 }
+        $1 == "-A" && $2 == parent { r[++n] = (NF == 4 && $3 == "-j") ? $4 : "" }
+        END {
+            for (i = 1; i <= n; i++) if (r[i] == chain) { jumps++; if (!pos) pos = i }
+            if (jumps != 1) exit 1
+            for (i = 1; i < pos; i++) if (!(r[i] in user)) exit 1
         }
-        END { exit !(first && jumps == 1) }
     '
 }
 
@@ -121,9 +124,10 @@ _fw_prepare_chain() {
     "$1" -t "$2" -F "$3"
 }
 
-# _fw_ensure_jump <cmd> <table> <parent> <chain>: place -j <chain> first in <parent>.
+# _fw_ensure_jump <cmd> <table> <parent> <chain>: keep a placed jump.
+# Otherwise delete every jump to <chain> and insert one at the top.
 _fw_ensure_jump() {
-    if _fw_jump_is_first "$1" "$2" "$3" "$4"; then
+    if _fw_jump_placed "$1" "$2" "$3" "$4"; then
         return 0
     fi
     while "$1" -t "$2" -C "$3" -j "$4" >/dev/null 2>&1; do
@@ -307,10 +311,10 @@ _fw_chains() {
 
 _fw_prepare() { _fw_run _fw_prepare_chain "$1" "$2" "$4"; }
 
-# Compare the kernel's own -S representation, preserving rule order. Rules
-# owned by other plugins below the leading jump do not affect the snapshot.
+# Compare the kernel's own -S representation, preserving rule order. Other
+# plugins' rules in the parent chain do not affect the snapshot.
 _fw_snapshot_chain() {
-    _fw_jump_is_first "$@" && "$1" -t "$2" -S "$4"
+    _fw_jump_placed "$@" && "$1" -t "$2" -S "$4"
 }
 
 # Read the effective inputs of each family, including values that can change
@@ -458,10 +462,10 @@ fw_why() {
 }
 
 _fw_why_jump() {
-    _fw_jump_is_first "$@" && return 0
+    _fw_jump_placed "$@" && return 0
     case "$1" in iptables) _fwj_v=v4 ;; *) _fwj_v=v6 ;; esac
     if "$1" -t "$2" -C "$3" -j "$4" >/dev/null 2>&1; then
-        printf ', %s %s/%s jump not first or repeated' "$_fwj_v" "$2" "$3"
+        printf ', %s %s/%s jump misplaced or repeated' "$_fwj_v" "$2" "$3"
     else
         printf ', %s %s/%s jump missing' "$_fwj_v" "$2" "$3"
     fi

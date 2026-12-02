@@ -164,41 +164,69 @@ ok idemp-apply2 fw_apply
 dump_fw >"$T/fw_2.txt"
 ok idemp-same diff -u "$T/fw_1.txt" "$T/fw_2.txt"
 
-# --- Jumps pushed down across INPUT, FORWARD, nat PREROUTING, nat POSTROUTING, ip6tables ---
-iptables -t filter -I INPUT 1 -j OTHER_PLUGIN
+# --- A conditional rule above a jump pushes it down. Checked across INPUT,
+# FORWARD, nat PREROUTING, nat POSTROUTING, and ip6tables ---
+iptables -t filter -N OTHER_PLUGIN
+iptables -t filter -I INPUT 1 -i br0 -j OTHER_PLUGIN
 no check-input-pushed-down fw_check
 ok apply-restore-input fw_apply
 ok check-input-restored fw_check
 eq first-input-rule "-A INPUT -j BIFROST_INPUT" "$(iptables -t filter -S INPUT | grep '^-A INPUT ' | head -n 1)"
 eq one-bifrost-jump 1 "$(iptables -t filter -S INPUT | grep -c '^-A INPUT -j BIFROST_INPUT$')"
-ok other-plugin-kept iptables -t filter -C INPUT -j OTHER_PLUGIN
+ok other-plugin-kept iptables -t filter -C INPUT -i br0 -j OTHER_PLUGIN
 
-iptables -t filter -I FORWARD 1 -j OTHER_FWD
+iptables -t filter -N OTHER_FWD
+iptables -t filter -I FORWARD 1 -i br0 -j OTHER_FWD
 no check-forward-pushed-down fw_check
 ok apply-restore-forward fw_apply
 ok check-forward-restored fw_check
 eq first-fwd-rule "-A FORWARD -j BIFROST_FORWARD" "$(iptables -t filter -S FORWARD | grep '^-A FORWARD ' | head -n 1)"
-ok other-fwd-kept iptables -t filter -C FORWARD -j OTHER_FWD
+ok other-fwd-kept iptables -t filter -C FORWARD -i br0 -j OTHER_FWD
 
-iptables -t nat -I PREROUTING 1 -j OTHER_PRE
+iptables -t nat -N OTHER_PRE
+iptables -t nat -I PREROUTING 1 -i br0 -j OTHER_PRE
 no check-pre-pushed-down fw_check
 ok apply-restore-pre fw_apply
 ok check-pre-restored fw_check
 eq first-pre-rule "-A PREROUTING -j BIFROST_PREROUTING" "$(iptables -t nat -S PREROUTING | grep '^-A PREROUTING ' | head -n 1)"
-ok other-pre-kept iptables -t nat -C PREROUTING -j OTHER_PRE
+ok other-pre-kept iptables -t nat -C PREROUTING -i br0 -j OTHER_PRE
 
-iptables -t nat -I POSTROUTING 1 -j OTHER_POST
+iptables -t nat -N OTHER_POST
+iptables -t nat -I POSTROUTING 1 -o ppp0 -j OTHER_POST
 no check-post-pushed-down fw_check
 ok apply-restore-post fw_apply
 ok check-post-restored fw_check
 eq first-post-rule "-A POSTROUTING -j BIFROST_POSTROUTING" "$(iptables -t nat -S POSTROUTING | grep '^-A POSTROUTING ' | head -n 1)"
-ok other-post-kept iptables -t nat -C POSTROUTING -j OTHER_POST
+ok other-post-kept iptables -t nat -C POSTROUTING -o ppp0 -j OTHER_POST
 
-ip6tables -t filter -I FORWARD 1 -j OTHER_V6
+ip6tables -t filter -N OTHER_V6
+ip6tables -t filter -I FORWARD 1 -i br0 -j OTHER_V6
 no check-v6-pushed-down fw_check
 ok apply-v6-restore fw_apply
 ok check-v6-restored fw_check
 eq first-v6-fwd "-A FORWARD -j BIFROST_FORWARD" "$(ip6tables -t filter -S FORWARD | grep '^-A FORWARD ' | head -n 1)"
+
+# --- An unconditional jump to another plugin's chain above ours is accepted.
+# Lucky moves its jump back to the top on a timer; moving ours above it each
+# time would never settle (PLAN 9.4) ---
+for fam in iptables ip6tables; do
+    "$fam" -t filter -N LUCKY
+    "$fam" -t filter -I INPUT 1 -j LUCKY
+    ok "$fam-check-behind-plugin-jump" fw_check
+    ok "$fam-apply-behind-plugin-jump" fw_apply
+    eq "$fam-plugin-jump-stays-first" "-A INPUT -j LUCKY" "$("$fam" -t filter -S INPUT | grep '^-A INPUT ' | sed -n 1p)"
+    eq "$fam-bifrost-jump-second" "-A INPUT -j BIFROST_INPUT" "$("$fam" -t filter -S INPUT | grep '^-A INPUT ' | sed -n 2p)"
+done
+# An unconditional built-in target is not a plugin jump.
+iptables -t filter -I INPUT 2 -j ACCEPT
+no check-behind-builtin-target fw_check
+ok apply-ahead-of-builtin-target fw_apply
+eq first-ahead-of-builtin-target "-A INPUT -j BIFROST_INPUT" "$(iptables -t filter -S INPUT | grep '^-A INPUT ' | head -n 1)"
+iptables -t filter -D INPUT -j ACCEPT
+for fam in iptables ip6tables; do
+    "$fam" -t filter -D INPUT -j LUCKY
+    "$fam" -t filter -X LUCKY
+done
 
 # --- Duplicate jump in parent chain causes fw_check to fail and fw_apply to deduplicate ---
 iptables -t filter -A INPUT -j BIFROST_INPUT
@@ -212,7 +240,7 @@ for parent in FORWARD PREROUTING POSTROUTING; do
     iptables -t "$table" -A "$parent" -j "BIFROST_$parent"
     no "duplicate-$parent" fw_check
     ok "repair-duplicate-$parent" fw_apply
-    ok "unique-$parent" _fw_jump_is_first iptables "$table" "$parent" "BIFROST_$parent"
+    ok "unique-$parent" _fw_jump_placed iptables "$table" "$parent" "BIFROST_$parent"
 done
 
 iptables -A BIFROST_INPUT -p icmp -j ACCEPT
@@ -295,7 +323,7 @@ ok apply-v6-fail-keeps-v4 fw_apply
 ok v4-input-present iptables -t filter -C BIFROST_INPUT -i tailscale0 -j ACCEPT
 ok v4-fwd-present iptables -t filter -C BIFROST_FORWARD -i tailscale0 -j ACCEPT
 ok v4-dnat-present iptables -t nat -C BIFROST_PREROUTING -i tailscale0 -d 100.64.0.1 -p tcp --dport 80 -j DNAT --to-destination 192.168.1.1
-ok v4-jump-first _fw_jump_is_first iptables filter INPUT BIFROST_INPUT
+ok v4-jump-placed _fw_jump_placed iptables filter INPUT BIFROST_INPUT
 # The page reports the degraded family. The watchdog waits before retrying.
 ok v6-fail-logged grep -Fq "ip6tables apply failed" "$BIFROST_LOG"
 no v6-degraded-health fw_complete
