@@ -1,3 +1,6 @@
+// The full-bleed page icon. /res/icon-bifrost.png is the software center
+// list icon, which is smaller and rounder (see scripts/build-icon.mjs).
+import iconUrl from "../../icon-bifrost.svg";
 import { Badge } from "@cloudflare/kumo/components/badge";
 import { Banner } from "@cloudflare/kumo/components/banner";
 import { Button } from "@cloudflare/kumo/components/button";
@@ -67,7 +70,7 @@ function AppShell() {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-kumo-line px-6 py-5">
         <div className="flex min-w-0 items-start gap-3">
           <img
-            src="/res/icon-bifrost.png"
+            src={iconUrl}
             width={44}
             height={44}
             alt=""

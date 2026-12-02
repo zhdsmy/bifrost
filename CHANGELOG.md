@@ -7,6 +7,10 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Changed
+
+- The software center list shows the icon as a 214 px tile with a 57 px corner, centred in the image. Most other plugins' icons (DNS查询 among them) leave such a margin and use rounder corners; the full-size tile of v0.2.10 looked larger than them. The page header keeps the full tile, drawn from the SVG in the page bundle instead of `/res/icon-bifrost.png`.
+
 ## [0.2.10] - 2026-12-02
 
 ### Fixed

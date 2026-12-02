@@ -39,7 +39,7 @@ test("cache upgrade: CSS-only and JS-only rebuilds bust browser cache cleanly", 
   await mkdir(scratchWebs, { recursive: true });
   await cp(repoPluginWebs, scratchWebs, { recursive: true });
   await cp(join(webDir, "src"), join(scratchWeb, "src"), { recursive: true });
-  for (const file of ["build.mjs", "tsconfig.json", "package.json"]) {
+  for (const file of ["build.mjs", "tsconfig.json", "package.json", "icon-bifrost.svg"]) {
     await copyFile(join(webDir, file), join(scratchWeb, file));
   }
   await symlink(join(webDir, "node_modules"), join(scratchWeb, "node_modules"), "dir");
