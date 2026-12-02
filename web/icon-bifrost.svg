@@ -19,8 +19,11 @@
       <stop offset="100%" stop-color="#38BDF8"/>
     </linearGradient>
   </defs>
-  <rect x="12" y="12" width="216" height="216" rx="48" fill="url(#bg)"/>
-  <rect x="14" y="14" width="212" height="212" rx="46" stroke="#334155" stroke-width="4"/>
+  <!-- The tile fills the 240 canvas with a 44 px corner, like po0fw: the
+       soft center shows the whole PNG at 56 px, so a margin shrinks it. -->
+  <rect width="240" height="240" rx="44" fill="url(#bg)"/>
+  <rect x="2" y="2" width="236" height="236" rx="42" stroke="#334155" stroke-width="4"/>
+  <g transform="translate(120 120) scale(1.1111) translate(-120 -120)">
   <!-- Luminous Bifrost bridge arcs connecting two network piers -->
   <path d="M 46 158 A 74 74 0 0 1 194 158" stroke="url(#arcOuter)" stroke-width="14" stroke-linecap="round"/>
   <path d="M 68 158 A 52 52 0 0 1 172 158" stroke="url(#arcMid)" stroke-width="11" stroke-linecap="round"/>
@@ -30,4 +33,5 @@
   <circle cx="46" cy="176" r="10" fill="#38BDF8" stroke="#0F172A" stroke-width="4"/>
   <circle cx="194" cy="176" r="10" fill="#F59E0B" stroke="#0F172A" stroke-width="4"/>
   <circle cx="120" cy="176" r="7" fill="#34D399"/>
+  </g>
 </svg>

@@ -7,6 +7,10 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Changed
+
+- The icon's tile fills the whole image with a 44 px corner, like po0fw and HEIMDALL, so it no longer looks smaller than them in the software center list.
+
 ## [0.2.9] - 2026-11-26
 
 ### Changed
