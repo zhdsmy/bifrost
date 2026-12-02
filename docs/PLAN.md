@@ -610,7 +610,7 @@ tailscaled 的防火墙模式固定为 `off`，所有规则由 Bifrost 自己的
 
 ### 9.2 规则
 
-链名在 iptables 和 ip6tables 里相同。每条链用 `-I <主链> 1` 挂在主链第一条。之后排在它前面的如果只有其他插件到自定义链的无条件跳转（`-A <主链> -j <链>`），也算挂好了，不再挪动（9.4）。
+链名在 iptables 和 ip6tables 里相同。每条链用 `-I <主链> 1` 挂在主链第一条。之后排在它前面的如果只有其他插件到自定义链的无条件跳转（`-A <主链> -j <链>`），也算挂好了，不再挪动。nat 的 `PREROUTING` 里，只匹配另一个入站网卡的规则（`-i ppp0`、`-i br0`，不带 `!`、不以 `+` 结尾）也可以排在前面（9.4）。
 
 **IPv4 filter**
 
@@ -663,7 +663,8 @@ tailscaled 的防火墙模式固定为 `off`，所有规则由 Bifrost 自己的
 - 透明代理类插件（heimdall、merlinclash、fancyss 等）要让去往 `100.64.0.0/10` 和已接受网段的流量绕过代理。heimdall 已经对 `100.64.0.0/10` 这样做了【已核实】。README 里写明这个要求。
 - 其他插件用 `-I` 在主链第一条插规则时，Bifrost 的链会被挤到后面。
   - 插进来的是到自定义链的无条件跳转（如 Lucky 的 `-A INPUT -j LUCKY`）时，Bifrost 不挪。Lucky 会定时把自己的跳转挪回第一条；两边都挪，每次守护都会重建规则、写一条事件，停不下来（2026-12 在开发机上见到，36 小时 1100 多条）。代价：那条链先处理包。例如它放行的端口，关闭「允许 tailnet 访问路由器本机」后 tailnet 设备仍能访问；它在 FORWARD 里直接放行 `tailscale0` 的包时，Bifrost 的转换源地址标记和 MSS 钳制不会执行。
-  - 插进来的是带条件的规则或内置目标（`ACCEPT`、`DROP` 等）时，守护把 Bifrost 挪回第一条。如果两个插件互相抢位置，系统日志里会记录，README 里写处理办法。
+  - nat 的 `PREROUTING` 例外：Ratatoskr 的 `-i ppp0 -j RATATOSKR_DNAT` 和 heimdall 的 `-i br0 -j HEIMDALL` 在防火墙重建后插到第一条。它们只检查跳转在不在，不会定时挪；但守护每次重建后都会挪一次、写一条事件。`BIFROST_PREROUTING` 的规则都带 `-i tailscale0`，只匹配另一个入站网卡的规则碰不到同一个包，先后没有区别，所以这类规则排在前面也不挪。`INPUT` 不适用（UDP 端口规则匹配所有网卡），`FORWARD` 和 `POSTROUTING` 也不适用（有 `-o` 规则）。
+  - 其他情况（带条件的规则、内置目标 `ACCEPT`、`DROP` 等）守护把 Bifrost 挪回第一条。如果两个插件互相抢位置，系统日志里会记录，README 里写处理办法。
 
 ## 10. DNS
 

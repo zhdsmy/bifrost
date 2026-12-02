@@ -184,12 +184,12 @@ eq first-fwd-rule "-A FORWARD -j BIFROST_FORWARD" "$(iptables -t filter -S FORWA
 ok other-fwd-kept iptables -t filter -C FORWARD -i br0 -j OTHER_FWD
 
 iptables -t nat -N OTHER_PRE
-iptables -t nat -I PREROUTING 1 -i br0 -j OTHER_PRE
+iptables -t nat -I PREROUTING 1 -d 192.0.2.1/32 -j OTHER_PRE
 no check-pre-pushed-down fw_check
 ok apply-restore-pre fw_apply
 ok check-pre-restored fw_check
 eq first-pre-rule "-A PREROUTING -j BIFROST_PREROUTING" "$(iptables -t nat -S PREROUTING | grep '^-A PREROUTING ' | head -n 1)"
-ok other-pre-kept iptables -t nat -C PREROUTING -i br0 -j OTHER_PRE
+ok other-pre-kept iptables -t nat -C PREROUTING -d 192.0.2.1/32 -j OTHER_PRE
 
 iptables -t nat -N OTHER_POST
 iptables -t nat -I POSTROUTING 1 -o ppp0 -j OTHER_POST
@@ -227,6 +227,45 @@ for fam in iptables ip6tables; do
     "$fam" -t filter -D INPUT -j LUCKY
     "$fam" -t filter -X LUCKY
 done
+
+# --- In nat PREROUTING, rules that match only another input interface may
+# come first: every BIFROST_PREROUTING rule matches tailscale0. Ratatoskr
+# (-i ppp0) and heimdall (-i br0) insert theirs at the top after a firewall
+# rebuild (PLAN 9.4) ---
+iptables -t nat -N STUN_LIKE
+iptables -t nat -N PROXY_LIKE
+iptables -t nat -I PREROUTING 1 -i ppp0 -j STUN_LIKE
+iptables -t nat -I PREROUTING 1 -i br0 -j PROXY_LIKE
+ok check-pre-behind-other-iface fw_check
+ok apply-pre-behind-other-iface fw_apply
+eq pre-other-iface-stays-first "-A PREROUTING -i br0 -j PROXY_LIKE" "$(iptables -t nat -S PREROUTING | grep '^-A PREROUTING ' | head -n 1)"
+iptables -t nat -D PREROUTING -i br0 -j PROXY_LIKE
+iptables -t nat -D PREROUTING -i ppp0 -j STUN_LIKE
+
+# pre_pushed_down <name> <match...>: a rule with this match above ours in
+# nat PREROUTING can see tailscale0 packets, so ours moves back to the top.
+pre_pushed_down() {
+    _ppd_n=$1
+    shift
+    iptables -t nat -I PREROUTING 1 "$@" -j PROXY_LIKE
+    no "check-pre-$_ppd_n" fw_check
+    ok "apply-pre-$_ppd_n" fw_apply
+    eq "first-pre-$_ppd_n" "-A PREROUTING -j BIFROST_PREROUTING" "$(iptables -t nat -S PREROUTING | grep '^-A PREROUTING ' | head -n 1)"
+    iptables -t nat -D PREROUTING "$@" -j PROXY_LIKE
+}
+pre_pushed_down negated-iface '!' -i br0
+pre_pushed_down wildcard-iface -i 'ppp+'
+pre_pushed_down tailscale-iface -i tailscale0
+iptables -t nat -X STUN_LIKE
+iptables -t nat -X PROXY_LIKE
+
+# The interface rule applies to nat PREROUTING only: in INPUT our UDP port
+# rule matches every interface.
+iptables -t filter -I INPUT 1 -i ppp0 -j OTHER_PLUGIN
+no check-input-behind-other-iface fw_check
+ok apply-input-ahead-of-other-iface fw_apply
+eq first-input-ahead-of-other-iface "-A INPUT -j BIFROST_INPUT" "$(iptables -t filter -S INPUT | grep '^-A INPUT ' | head -n 1)"
+iptables -t filter -D INPUT -i ppp0 -j OTHER_PLUGIN
 
 # --- Duplicate jump in parent chain causes fw_check to fail and fw_apply to deduplicate ---
 iptables -t filter -A INPUT -j BIFROST_INPUT

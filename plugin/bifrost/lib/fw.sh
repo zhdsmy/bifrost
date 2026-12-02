@@ -102,14 +102,24 @@ _fw_probe_chain() {
 # plugins (Lucky) move their own jump back to the top on a timer, so moving
 # ours above theirs would never settle (PLAN 9.4). The whole table is read
 # because user chains are known only from its -N lines.
+# In nat PREROUTING every rule of ours matches -i $BIFROST_TUN, so a rule
+# that matches only another named input interface (Ratatoskr's -i ppp0,
+# heimdall's -i br0) never sees the same packet and may also come first.
 _fw_jump_placed() {
-    "$1" -t "$2" -S 2>/dev/null | awk -v parent="$3" -v chain="$4" '
+    case "$3" in PREROUTING) _fjp_own=$BIFROST_TUN ;; *) _fjp_own="" ;; esac
+    "$1" -t "$2" -S 2>/dev/null | awk -v parent="$3" -v chain="$4" -v own="$_fjp_own" '
         $1 == "-N" { user[$2] = 1 }
-        $1 == "-A" && $2 == parent { r[++n] = (NF == 4 && $3 == "-j") ? $4 : "" }
+        $1 == "-A" && $2 == parent {
+            n++
+            if (NF == 4 && $3 == "-j") r[n] = $4
+            else if (own != "")
+                for (k = 3; k < NF; k++)
+                    if ($k == "-i" && $(k - 1) != "!" && $(k + 1) != own && $(k + 1) !~ /[+]$/) other[n] = 1
+        }
         END {
             for (i = 1; i <= n; i++) if (r[i] == chain) { jumps++; if (!pos) pos = i }
             if (jumps != 1) exit 1
-            for (i = 1; i < pos; i++) if (!(r[i] in user)) exit 1
+            for (i = 1; i < pos; i++) if (!(r[i] in user) && !other[i]) exit 1
         }
     '
 }
