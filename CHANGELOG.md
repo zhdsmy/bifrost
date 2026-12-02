@@ -14,7 +14,7 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ### Changed
 
-- The icon's tile fills the whole image with a 44 px corner, like po0fw and HEIMDALL, so it no longer looks smaller than them in the software center list.
+- New icon, in one series with HEIMDALL and Ratatoskr: a white bridge with a rainbow band on an indigo tile. Like po0fw, the tile fills the whole image with a 44 px corner, so the icon no longer looks smaller than the others in the software center list.
 
 ## [0.2.9] - 2026-11-26
 
