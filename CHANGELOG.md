@@ -7,6 +7,8 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.2.10] - 2026-12-02
+
 ### Fixed
 
 - Bifrost no longer contends with plugins that keep their own firewall jump at the top of a chain, such as Lucky. A jump to another plugin's chain above Bifrost's is accepted; before, the watchdog moved Bifrost back on every run, rebuilt its rules, and logged "firewall rules missing" every 2 minutes. That plugin's rules now see packets first, so a port it opens is reachable from the tailnet even with Allow Tailnet Access to Router off. The event names a moved jump "misplaced" instead of "not first".
