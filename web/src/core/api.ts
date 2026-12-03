@@ -194,6 +194,7 @@ export async function pollJob<TData = unknown>(
     slowIntervalMs?: number;
     restoring?: boolean;
     notifyAfterErrors?: number;
+    lostAfterMisses?: number;
     onUpdate?: (state: JobState<TData>) => void;
     onUnavailable?: (error: unknown) => void;
     signal?: AbortSignal;
@@ -203,7 +204,9 @@ export async function pollJob<TData = unknown>(
   const fastPolls = options.fastPolls ?? 360;
   const slowIntervalMs = options.slowIntervalMs ?? 10_000;
   const notifyAfterErrors = options.notifyAfterErrors ?? 4;
+  const lostAfterMisses = options.lostAfterMisses ?? 3;
   let consecutiveErrors = 0;
+  let consecutiveMisses = 0;
 
   let observed = false;
   for (let tick = 1; ; tick++) {
@@ -215,13 +218,19 @@ export async function pollJob<TData = unknown>(
       state = await readJob<TData>(job, options.signal);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") throw err;
-      if (options.restoring && !observed && err instanceof ApiError && err.httpStatus === 404) throw err;
+      const missing = err instanceof ApiError && err.httpStatus === 404;
+      if (options.restoring && !observed && missing) throw err;
+      // The job file was there (read before, or created before the request
+      // returned) and only goes away on reboot or uninstall: the outcome is lost.
+      consecutiveMisses = missing ? consecutiveMisses + 1 : 0;
+      if (consecutiveMisses === lostAfterMisses) throw new ApiError("job_lost");
       consecutiveErrors++;
       if (consecutiveErrors === notifyAfterErrors) options.onUnavailable?.(err);
     }
     if (state) {
       observed = true;
       consecutiveErrors = 0;
+      consecutiveMisses = 0;
       options.onUpdate?.(state);
       if (!state.running) return state;
     }

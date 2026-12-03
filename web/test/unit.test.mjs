@@ -470,6 +470,27 @@ describe("api.ts envelope parsing, request contract, and pollJob recovery", () =
     assert.equal(final.running, false);
   });
 
+  it("ends with job_lost when a job file it has read keeps returning 404", async (ctx) => {
+    const running = { job: "update", running: true, phase: "download", data: {} };
+    const replies = [200, 404, 404, 503, 404, 404, 404, 200];
+    const ctrl = new AbortController();
+    let reads = 0;
+    ctx.mock.method(globalThis, "fetch", async () => {
+      // Without the bound, a poller that never gives up would spin here.
+      if (reads === replies.length) ctrl.abort();
+      const status = replies[reads++] ?? 404;
+      return status === 200 ? Response.json(running) : new Response("", { status });
+    });
+    // A 503 between misses restarts the count, so the third miss in a row is read 7.
+    await assert.rejects(pollJob("update", { intervalMs: 1, lostAfterMisses: 3, signal: ctrl.signal }),
+      { code: "job_lost" });
+    assert.equal(reads, 7);
+    // Restoring a page that never saw the job still stops at the first 404.
+    reads = 1;
+    await assert.rejects(pollJob("update", { intervalMs: 1, restoring: true }), { httpStatus: 404 });
+    assert.equal(reads, 2);
+  });
+
   it("rejects malformed job files and bounds a stalled read", async (ctx) => {
     ctx.mock.method(globalThis, "fetch", async () => new Response("null"));
     await assert.rejects(readJob("update"), { code: "invalid_response" });

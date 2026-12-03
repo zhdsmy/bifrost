@@ -467,6 +467,7 @@ export const zhCN = {
   "err.up_to_date": "当前已是最新核心，无需更新。",
   "err.network_error": "无法连接到路由器后台，请检查网络连接后重试。",
   "err.invalid_response": "软件中心返回的数据格式无效。",
+  "err.job_lost": "任务记录已消失，路由器可能已重启，请核对结果。",
   "err.http_error": "请求失败（HTTP {status}）。",
   "err.unknown": "操作失败（错误码：{code}）。",
 } as const;

@@ -469,6 +469,7 @@ export const en: Record<MessageKey, string> = {
   "err.up_to_date": "Core is already up to date.",
   "err.network_error": "Unable to reach the router backend. Check your connection and retry.",
   "err.invalid_response": "Software Center returned invalid JSON.",
+  "err.job_lost": "The task record is gone. The router may have restarted; check the result.",
   "err.http_error": "Request failed (HTTP {status}).",
   "err.unknown": "Operation failed (code: {code}).",
 };

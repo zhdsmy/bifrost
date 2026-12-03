@@ -283,6 +283,10 @@ function AppContextInner({
         if (!options?.silent && !ctrl.signal.aborted && !(restoring && err instanceof ApiError && err.httpStatus === 404)) {
           notify({ title: tError(err), variant: "error" });
         }
+        if (!ctrl.signal.aborted && err instanceof ApiError && err.code === "job_lost") {
+          setJobs(({ [job]: _lost, ...rest }) => rest);
+          void reloadStatus();
+        }
         return null;
       } finally {
         options?.onInitialRead?.();

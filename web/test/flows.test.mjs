@@ -456,6 +456,27 @@ test("pollJob error recovery: transient errors recover, persistent errors retain
   await persistent.page.getByText(/发现新核心：1\.106\.0/).waitFor();
 });
 
+test("a job file that disappears mid-run (router reboot) ends polling, unlocks controls, and refreshes status", async (t) => {
+  const { page, url } = await openPreview(t, { initialState: "running", fastJobPoll: true, jobStepMs: 1000 });
+  await page.goto(url);
+  await ready(page);
+  await clickTab(page, "核心");
+  const check = page.getByRole("button", { name: "检查更新", exact: true });
+  let lost = false;
+  await page.route("**/_temp/bifrost_update.json", (route) => lost
+    ? route.fulfill({ status: 404, contentType: "text/plain", body: "" })
+    : route.continue());
+  await check.click();
+  await page.getByRole("button", { name: "更新核心", exact: true, disabled: true }).waitFor();
+  await page.getByRole("meter").waitFor();
+  const statusPost = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/_api/") &&
+    JSON.parse(r.postData() || "{}").method === "bifrost_status.sh");
+  lost = true;
+  await page.getByText("任务记录已消失，路由器可能已重启，请核对结果。", { exact: true }).waitFor();
+  await statusPost;
+  await page.getByRole("button", { name: "检查更新", exact: true, disabled: false }).waitFor();
+});
+
 test("initialization reads existing job files: resumes running update and restores saved netcheck/update results", async (t) => {
   const update = {
     schema: 1, job: "update", running: true, phase: "verify_manifest", progress: 45,
