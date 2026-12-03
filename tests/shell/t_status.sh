@@ -223,7 +223,7 @@ eq run-health '["some upstream health warning"]' "$(jq -c '.health' "$ST_OUT")"
 eq run-checks '[]' "$(jq -c '.checks' "$ST_OUT")"
 
 # A deferred IPv6 repair still appears in the public health check.
-ip6tables -D BIFROST_FORWARD -o tailscale0 -j ACCEPT
+ip6tables -D BIFROST_FORWARD -i tailscale0 -j ACCEPT
 echo 4 >"$MOCK_STATE/ip6tables.fail_count"
 printf '%s' '-A BIFROST_FORWARD' >"$MOCK_STATE/ip6tables.fail_match"
 ok ipv6-apply-degraded fw_apply

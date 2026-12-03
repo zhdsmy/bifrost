@@ -114,7 +114,8 @@ describe("validate.ts parity with plugin/bifrost/lib/validate.sh (via tests/shel
     valid_tailnet_ip: validTailnetIp,
   };
   // The page never sends tags; the scripts read them from Tailscale (PLAN 7.5).
-  const shellOnly = new Set(["valid_tag", "valid_tag_list"]);
+  // Interface names come only from nvram (PLAN 9.2).
+  const shellOnly = new Set(["valid_tag", "valid_tag_list", "valid_ifname"]);
 
   it("matches the one-argument validator test vectors in tests/shell/t_validate.sh", () => {
     const cases = extractShellValidateCases();

@@ -24,6 +24,13 @@ valid_mode() { case "$1" in dark | light | system) return 0 ;; esac; return 1; }
 valid_arch() { case "$1" in arm | arm64) return 0 ;; esac; return 1; }
 valid_req_id() { valid_uint "$1"; }
 
+# Network interface name from nvram: at most 15 characters (IFNAMSIZ - 1),
+# a letter or digit first, then letters, digits, ".", "_" and "-".
+valid_ifname() {
+    case "$1" in '' | [!A-Za-z0-9]* | *[!A-Za-z0-9._-]*) return 1 ;; esac
+    [ "${#1}" -le 15 ]
+}
+
 # Job and action names: lower-case letters, digits, "_" and "-".
 valid_name() {
     case "$1" in '' | [!a-z]* | *[!a-z0-9_-]*) return 1 ;; esac

@@ -40,6 +40,7 @@ assert_fw_fixture() {
 t_setup
 t_load
 BIFROST_FW_RETRY_SLEEP=0
+nvram_seed lan_ifname=br0
 
 # --- lan_cidr tests ---
 nvram_seed lan_ipaddr=192.168.1.1 lan_netmask=255.255.255.0
@@ -289,7 +290,7 @@ iptables -D BIFROST_INPUT -p udp --dport 41641 -j ACCEPT
 iptables -A BIFROST_INPUT -p udp --dport 41641 -j ACCEPT
 no reordered-owned-rules fw_check
 ok repair-owned-order fw_apply
-ip6tables -D BIFROST_FORWARD -o tailscale0 -j ACCEPT
+ip6tables -D BIFROST_FORWARD -i br0 -o tailscale0 -j ACCEPT
 no missing-v6-rule fw_check
 ok repair-v6-rule fw_apply
 ok complete-both-families fw_complete
@@ -325,9 +326,32 @@ dbus_seed bifrost_local_access=1
 ts_out status '{"BackendState":"Running","TailscaleIPs":["100.64.0.1"]}'
 ok restore-local-access fw_apply
 
+# --- New connections into the tailnet come only from the LAN bridge; other
+# interfaces get only replies (PLAN 9.2) ---
+for fam in iptables ip6tables; do
+    ok "$fam-fwd-replies" "$fam" -t filter -C BIFROST_FORWARD -o tailscale0 -m state --state RELATED,ESTABLISHED -j ACCEPT
+    ok "$fam-fwd-lan" "$fam" -t filter -C BIFROST_FORWARD -i br0 -o tailscale0 -j ACCEPT
+    no "$fam-fwd-no-open-entry" "$fam" -t filter -C BIFROST_FORWARD -o tailscale0 -j ACCEPT
+done
+nvram_seed lan_ifname=br9
+no lanif-changed fw_check
+ok lanif-apply-new fw_apply
+ok lanif-new-rule iptables -t filter -C BIFROST_FORWARD -i br9 -o tailscale0 -j ACCEPT
+ok lanif-new-rule-v6 ip6tables -t filter -C BIFROST_FORWARD -i br9 -o tailscale0 -j ACCEPT
+no lanif-old-rule iptables -t filter -C BIFROST_FORWARD -i br0 -o tailscale0 -j ACCEPT
+for bad in '' 'br0;id' '-j' 'br0 eth0' 'abcdefghijklmnop'; do
+    nvram_seed "lan_ifname=$bad"
+    ok "lanif-bad-apply '$bad'" fw_apply
+    eq "lanif-bad-no-entry '$bad'" 0 "$(iptables -t filter -S BIFROST_FORWARD | grep -c -e ' -o tailscale0 -j ACCEPT$')"
+    eq "lanif-bad-no-entry-v6 '$bad'" 0 "$(ip6tables -t filter -S BIFROST_FORWARD | grep -c -e ' -o tailscale0 -j ACCEPT$')"
+    ok "lanif-bad-replies '$bad'" iptables -t filter -C BIFROST_FORWARD -o tailscale0 -m state --state RELATED,ESTABLISHED -j ACCEPT
+done
+nvram_seed lan_ifname=br0
+ok lanif-restore fw_apply
+
 # --- Incomplete rules detection in fw_check (item 4) ---
 # 1) Static/config rule deleted from BIFROST_FORWARD while chain & jump remain
-iptables -t filter -D BIFROST_FORWARD -o tailscale0 -j ACCEPT
+iptables -t filter -D BIFROST_FORWARD -i br0 -o tailscale0 -j ACCEPT
 no check-missing-fwd-rule fw_check
 ok apply-heals-fwd-rule fw_apply
 ok check-healed-fwd-rule fw_check
@@ -342,7 +366,7 @@ ok check-healed-dnat-rule fw_check
 cp "$BIFROST_RUN/fw.rules" "$T/pre-apply.rules"
 iptables -F BIFROST_FORWARD
 echo 10 >"$MOCK_STATE/iptables.fail_count"
-printf '%s' "-A BIFROST_FORWARD -o tailscale0 -j ACCEPT" >"$MOCK_STATE/iptables.fail_match"
+printf '%s' "-A BIFROST_FORWARD -i br0 -o tailscale0 -j ACCEPT" >"$MOCK_STATE/iptables.fail_match"
 BIFROST_ERR=""
 no apply-mid-fail fw_apply
 eq apply-mid-fail-code fw_failed "$BIFROST_ERR"
@@ -449,7 +473,7 @@ eq retry-exceeded-code fw_failed "$BIFROST_ERR"
 
 # --- Verification (-C) catches silently dropped rule and fails with fw_failed ---
 reset_fw_state
-printf '%s' "BIFROST_FORWARD -o tailscale0 -j ACCEPT" >"$MOCK_STATE/iptables.drop_add"
+printf '%s' "BIFROST_FORWARD -i br0 -o tailscale0 -j ACCEPT" >"$MOCK_STATE/iptables.drop_add"
 BIFROST_ERR=""
 no verify-catches-missing fw_apply
 eq verify-catches-code fw_failed "$BIFROST_ERR"

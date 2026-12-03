@@ -8,7 +8,8 @@
 -A BIFROST_FORWARD -i tailscale0 -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
 -A BIFROST_FORWARD -o tailscale0 -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
 -A BIFROST_FORWARD -i tailscale0 -j ACCEPT
--A BIFROST_FORWARD -o tailscale0 -j ACCEPT
+-A BIFROST_FORWARD -o tailscale0 -m state --state RELATED,ESTABLISHED -j ACCEPT
+-A BIFROST_FORWARD -i br0 -o tailscale0 -j ACCEPT
 -N BIFROST_INPUT
 -A BIFROST_INPUT -p udp --dport 41641 -j ACCEPT
 -A BIFROST_INPUT -i tailscale0 -m state --state RELATED,ESTABLISHED -j ACCEPT
@@ -32,7 +33,8 @@
 -P OUTPUT ACCEPT
 -N BIFROST_FORWARD
 -A BIFROST_FORWARD -i tailscale0 -j ACCEPT
--A BIFROST_FORWARD -o tailscale0 -j ACCEPT
+-A BIFROST_FORWARD -o tailscale0 -m state --state RELATED,ESTABLISHED -j ACCEPT
+-A BIFROST_FORWARD -i br0 -o tailscale0 -j ACCEPT
 -N BIFROST_INPUT
 -A BIFROST_INPUT -p udp --dport 41641 -j ACCEPT
 -A BIFROST_INPUT -i tailscale0 -m state --state RELATED,ESTABLISHED -j ACCEPT

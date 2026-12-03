@@ -59,6 +59,8 @@ a63=$(printf '%063d' 0 | tr 0 a)
 ok hostname-63 valid_hostname "$a63"
 for v in '' -a a- 'a b' a.b a_b "${a63}a"; do no "hostname '$v'" valid_hostname "$v"; done
 
+for v in br0 eth4 wl1.1 vlan_2 br-lan abcdefghijklmno; do ok "ifname $v" valid_ifname "$v"; done
+for v in '' -j .x _x 'br0 eth0' 'br0;id' 'br0/1' abcdefghijklmnop; do no "ifname '$v'" valid_ifname "$v"; done
 for v in tag:a tag:router tag:Edge-1; do ok "tag $v" valid_tag "$v"; done
 for v in '' tag: router tag:1a tag:-a tag:a_b 'tag:a b' tag:a.b 'tag:a,b' TAG:a; do no "tag '$v'" valid_tag "$v"; done
 ok tag-list valid_tag_list tag:router,tag:edge

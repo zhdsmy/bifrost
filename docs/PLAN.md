@@ -627,7 +627,8 @@ tailscaled 的防火墙模式固定为 `off`，所有规则由 Bifrost 自己的
 | | `-i tailscale0 -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu` | 总是 |
 | | `-o tailscale0 -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu` | 总是 |
 | | `-i tailscale0 -j ACCEPT` | 总是 |
-| | `-o tailscale0 -j ACCEPT` | 总是 |
+| | `-o tailscale0 -m state --state RELATED,ESTABLISHED -j ACCEPT` | 总是 |
+| | `-i <局域网网桥> -o tailscale0 -j ACCEPT` | nvram `lan_ifname` 是有效的网卡名时 |
 
 **IPv4 nat**
 
@@ -640,12 +641,13 @@ tailscaled 的防火墙模式固定为 `off`，所有规则由 Bifrost 自己的
 **IPv6 filter**（有 `ip6tables` 时）
 
 - `BIFROST_INPUT`：UDP 端口规则，以及和 IPv4 相同的「本机访问」规则（ICMP 换成 ICMPv6）。
-- `BIFROST_FORWARD`：`-i tailscale0` 和 `-o tailscale0` 的放行。
+- `BIFROST_FORWARD`：和 IPv4 相同的三条放行规则。
 - 不做 IPv6 的 nat。
 
 说明：
 
 - **谁能进来由 tailnet 策略决定。** tailscaled 在把包写进 `tailscale0` 之前，已经按 tailnet 策略和本机宣告的网段过滤过。`-i tailscale0 -j ACCEPT` 放行的是已经过滤后的流量，这和上游的做法一样。
+- **谁能连进 tailnet 由局域网网桥决定。** 新连接只放行从 `lan_ifname`（路由器上一般是 `br0`）进来的；其他网卡只放行回包。WAN、访客网络和 VPN 服务器的客户端交给固件自己的 FORWARD 规则，和它们去往其他网段时一样处理。以前的 `-o tailscale0 -j ACCEPT` 不看入口：路由器在另一台路由器后面时，上级网络里的设备只要把 tailnet 网段的路由指向本机 WAN 地址，就能以路由器的身份访问整个 tailnet。`-o tailscale0 -j MASQUERADE` 不用再限制来源：没被放行的包到不了 POSTROUTING。
 - **标记值**和上游相同（`0x40000/0xff0000`）。上游保留了这一段掩码，不会和它自己绕过路由用的标记冲突。
 - **MSS 钳制**：固件自己的钳制规则排在后面，被 `ACCEPT` 提前截断后不会执行，所以 Bifrost 自己加。`tailscale0` 的 MTU 是 1280。
 - **出口节点上网**不需要额外的 nat 规则。固件 WAN 口的 MASQUERADE 已经覆盖【已核实】。

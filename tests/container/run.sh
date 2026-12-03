@@ -62,11 +62,12 @@ HS_CTR="bifrost-it-hs-${RUN_ID}"
 ROUTER_CTR="bifrost-it-router-${RUN_ID}"
 PEER_CTR="bifrost-it-peer-${RUN_ID}"
 LAN_CTR="bifrost-it-lan-${RUN_ID}"
+WAN_CTR="bifrost-it-wanhost-${RUN_ID}"
 
 WORK=$(mktemp -d)
 # shellcheck disable=SC2329
 cleanup() {
-    docker rm -fv "$PEER_CTR" "$ROUTER_CTR" "$LAN_CTR" "$HS_CTR" >/dev/null 2>&1 || true
+    docker rm -fv "$PEER_CTR" "$ROUTER_CTR" "$LAN_CTR" "$WAN_CTR" "$HS_CTR" >/dev/null 2>&1 || true
     docker network rm "$WAN_NET" "$LAN_NET" >/dev/null 2>&1 || true
     rm -rf "$WORK"
 }
@@ -126,6 +127,16 @@ docker run -d --name "$LAN_CTR" \
         exec socat TCP4-LISTEN:18080,reuseaddr,fork SYSTEM:"printenv SOCAT_PEERADDR"
     ' >/dev/null
 
+# A WAN-side host that routes the tailnet range through the router's WAN
+# address. It must not reach the tailnet (suite.sh B3c).
+docker run -d --name "$WAN_CTR" \
+    --cap-add=NET_ADMIN \
+    --network "$WAN_NET" --ip 198.51.100.40 \
+    "$ROUTER_IMG" sh -c '
+        ip route replace 100.64.0.0/10 via 198.51.100.20 &&
+        trap "exit 0" TERM && while :; do sleep 60; done
+    ' >/dev/null
+
 # 5. Start router container on WAN (.20) and LAN (.1).
 echo "==> Starting Bifrost router container..."
 docker run -d --name "$ROUTER_CTR" \
@@ -135,6 +146,11 @@ docker run -d --name "$ROUTER_CTR" \
     --network "$WAN_NET" --ip 198.51.100.20 \
     "$ROUTER_IMG" >/dev/null
 docker network connect --ip 192.0.2.1 "$LAN_NET" "$ROUTER_CTR"
+# Like the firmware's lan_ifname (br0 on a router): the interface on the LAN.
+docker exec "$ROUTER_CTR" sh -c '
+    lan_if=$(ip -o -4 addr show | awk "\$4 ~ /^192\\.0\\.2\\.1\\// { print \$2 }")
+    [ -n "$lan_if" ] && nvram set "lan_ifname=$lan_if"
+'
 
 # 6. Wait for headscale readiness, create user and mint pre-auth key.
 echo "==> Waiting for headscale readiness..."
@@ -174,6 +190,7 @@ docker exec "$ROUTER_CTR" sh -eu -c '
     [ "$(dbus get bifrost_smoke)" = ok ]
     dbus remove bifrost_smoke
     [ "$(nvram get lan_ipaddr)" = 192.0.2.1 ]
+    [ -n "$(nvram get lan_ifname)" ]
     [ "$(uname -m)" = aarch64 ]
     . /koolshare/scripts/base.sh
     echo_date "fake-sc-ok" >/dev/null
@@ -317,5 +334,5 @@ fi
 grep -Fq "core module inventory differs" "$WORK/notice-error"
 echo "PASS [packaging] real core notice verified, missing dependency rejected"
 
-export HS_CTR ROUTER_CTR PEER_CTR LAN_CTR HS_URL AUTHKEY PKG_TAR
+export HS_CTR ROUTER_CTR PEER_CTR LAN_CTR WAN_CTR HS_URL AUTHKEY PKG_TAR
 sh "$SCRIPT_DIR/suite.sh"

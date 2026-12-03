@@ -264,7 +264,10 @@ _fw_rules_v4() {
     _fw_run iptables -t filter "$_fp4_m" BIFROST_FORWARD -i "$BIFROST_TUN" -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu || return 1
     _fw_run iptables -t filter "$_fp4_m" BIFROST_FORWARD -o "$BIFROST_TUN" -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu || return 1
     _fw_run iptables -t filter "$_fp4_m" BIFROST_FORWARD -i "$BIFROST_TUN" -j ACCEPT || return 1
-    _fw_run iptables -t filter "$_fp4_m" BIFROST_FORWARD -o "$BIFROST_TUN" -j ACCEPT || return 1
+    _fw_run iptables -t filter "$_fp4_m" BIFROST_FORWARD -o "$BIFROST_TUN" -m state --state RELATED,ESTABLISHED -j ACCEPT || return 1
+    if [ -n "$_fw_lan_if" ]; then
+        _fw_run iptables -t filter "$_fp4_m" BIFROST_FORWARD -i "$_fw_lan_if" -o "$BIFROST_TUN" -j ACCEPT || return 1
+    fi
 
     # IPv4 nat: BIFROST_POSTROUTING
     if [ "$_fw_snat_on" = 1 ]; then
@@ -299,7 +302,10 @@ _fw_rules_v6() {
         _fw_run ip6tables -t filter "$_fp6_m" BIFROST_INPUT -i "$BIFROST_TUN" -j DROP || return 1
     fi
     _fw_run ip6tables -t filter "$_fp6_m" BIFROST_FORWARD -i "$BIFROST_TUN" -j ACCEPT || return 1
-    _fw_run ip6tables -t filter "$_fp6_m" BIFROST_FORWARD -o "$BIFROST_TUN" -j ACCEPT || return 1
+    _fw_run ip6tables -t filter "$_fp6_m" BIFROST_FORWARD -o "$BIFROST_TUN" -m state --state RELATED,ESTABLISHED -j ACCEPT || return 1
+    if [ -n "$_fw_lan_if" ]; then
+        _fw_run ip6tables -t filter "$_fp6_m" BIFROST_FORWARD -i "$_fw_lan_if" -o "$BIFROST_TUN" -j ACCEPT || return 1
+    fi
 }
 
 # Walk exactly the chains owned by each family. The callback receives
@@ -334,8 +340,13 @@ _fw_inputs() {
     _fw_local_access=$(cfg bifrost_local_access)
     _fw_lan_masq=$(cfg bifrost_lan_masq)
     if fw_snat_effective; then _fw_snat_on=1; else _fw_snat_on=0; fi
+    # New connections into the tailnet come only from the LAN bridge. Other
+    # interfaces (WAN, guest networks, VPN servers) fall through to the
+    # firmware's own FORWARD rules (PLAN 9.2).
+    _fw_lan_if=$(nvram get lan_ifname 2>/dev/null)
+    valid_ifname "$_fw_lan_if" || _fw_lan_if=""
     _fw_read_dynamic
-    _fi_common="inputs $BIFROST_TUN $_fw_port $_fw_local_access"
+    _fi_common="inputs $BIFROST_TUN $_fw_port $_fw_local_access lanif:$_fw_lan_if"
     _fw_v4="$_fi_common $_fw_snat_on $_fw_lan_masq"
     _fw_v6=$_fi_common
     if [ "$_fw_local_access" = 1 ]; then

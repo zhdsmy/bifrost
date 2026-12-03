@@ -3,7 +3,7 @@
 # against headscale v0.29.8, an official tailscale v1.104.7 peer, and a LAN host.
 #
 # Invoked by tests/container/run.sh when core/build.sh and P1-P3 libs are present.
-# Expects env vars: HS_CTR, ROUTER_CTR, PEER_CTR, LAN_CTR, HS_URL, AUTHKEY, PKG_TAR.
+# Expects env vars: HS_CTR, ROUTER_CTR, PEER_CTR, LAN_CTR, WAN_CTR, HS_URL, AUTHKEY, PKG_TAR.
 set -eu
 
 PASS=0
@@ -137,6 +137,38 @@ else
     fail_case "snat-auto-ap-mode" "want 192.0.2.1 got '$seen_auto_ap'"
 fi
 r_exec "nvram set sw_mode=1" >/dev/null
+
+# 3c. New connections into the tailnet come only from the LAN (PLAN 9.2).
+# Like the firmware, the router drops other forwarded traffic, so Bifrost's
+# chain alone decides. The WAN host routes the tailnet range via the router.
+echo "==> [B3c] Testing who may open connections into the tailnet..."
+w_ping() { docker exec "$WAN_CTR" ping -c 1 -W 2 "$1" >/dev/null 2>&1; }
+l_ping() { docker exec "$LAN_CTR" ping -c 1 -W 2 "$1" >/dev/null 2>&1; }
+r_exec "iptables -P FORWARD DROP"
+if wait_for 10 l_ping "$peer_ts_ip"; then
+    pass "lan-host-reaches-tailnet"
+else
+    fail_case "lan-host-reaches-tailnet" "LAN host could not ping $peer_ts_ip"
+fi
+if p_exec "nc -w 3 192.0.2.10 18080" | grep -q .; then
+    pass "tailnet-reaches-lan-with-forward-drop"
+else
+    fail_case "tailnet-reaches-lan-with-forward-drop" "peer could not reach 192.0.2.10:18080"
+fi
+# Control: with an explicit accept, the WAN host's path to the peer works.
+r_exec "iptables -A FORWARD -s 198.51.100.40 -o tailscale0 -j ACCEPT"
+if wait_for 10 w_ping "$peer_ts_ip"; then
+    r_exec "iptables -D FORWARD -s 198.51.100.40 -o tailscale0 -j ACCEPT"
+    if w_ping "$peer_ts_ip" || w_ping "$peer_ts_ip"; then
+        fail_case "wan-host-blocked-from-tailnet" "WAN host reached $peer_ts_ip"
+    else
+        pass "wan-host-blocked-from-tailnet"
+    fi
+else
+    r_exec "iptables -D FORWARD -s 198.51.100.40 -o tailscale0 -j ACCEPT"
+    fail_case "wan-host-control-path" "WAN host could not reach $peer_ts_ip even with an accept rule"
+fi
+r_exec "iptables -P FORWARD ACCEPT"
 
 # 4. local_access=0 blocks router port while allowing ICMP and LAN subnet behind router.
 echo "==> [B4] Testing local_access=0..."
