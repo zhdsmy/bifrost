@@ -1,10 +1,10 @@
 {
   "tailscale": {
-    "version": "1.104.7",
-    "commit": "cbc74fe48ef1b1649f69a4d9a602319427e25102"
+    "version": "1.106.3",
+    "commit": "7e9999a533f50c39f18919e1879bc48cd963036c"
   },
   "go": "1.27.4",
-  "revision": 2,
+  "revision": 1,
   "min_plugin": "0.2.14",
   "upx": {
     "version": "5.3.0",
@@ -45,6 +45,7 @@
     "dnsresolvecache",
     "doctor",
     "drive",
+    "exitnodehealth",
     "favorites",
     "flashappliance",
     "gro",

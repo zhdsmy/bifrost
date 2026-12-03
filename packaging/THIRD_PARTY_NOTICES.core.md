@@ -1,27 +1,27 @@
 # Bifrost core third-party notices
 
-Main module `tailscale.com v1.104.7` is distributed under `LICENSE.tailscale`.
-The binary links the Go standard library and 60 dependency modules.
+Main module `tailscale.com v1.106.3` is distributed under `LICENSE.tailscale`.
+The binary links the Go standard library and 59 dependency modules.
 Identical license and notice texts appear once below.
 
 | Component | Version | License and notices |
 |---|---|---|
 | `Go standard library` | `go1.27.4` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
 | `filippo.io/edwards25519` | `v1.2.0` | [BSD-3-Clause](#notice-3) |
-| `github.com/aws/aws-sdk-go-v2` | `v1.46.0` | [Apache-2.0](#notice-4), [NOTICE.txt](#notice-5) |
-| `github.com/aws/aws-sdk-go-v2/config` | `v1.33.3` | [Apache-2.0](#notice-4) |
-| `github.com/aws/aws-sdk-go-v2/credentials` | `v1.20.3` | [Apache-2.0](#notice-4) |
-| `github.com/aws/aws-sdk-go-v2/feature/ec2/imds` | `v1.19.2` | [Apache-2.0](#notice-4) |
-| `github.com/aws/aws-sdk-go-v2/internal/configsources` | `v1.5.2` | [Apache-2.0](#notice-4) |
-| `github.com/aws/aws-sdk-go-v2/internal/endpoints/v2` | `v2.8.2` | [Apache-2.0](#notice-4) |
-| `github.com/aws/aws-sdk-go-v2/internal/v4a` | `v1.5.2` | [Apache-2.0](#notice-4) |
-| `github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding` | `v1.13.19` | [Apache-2.0](#notice-4) |
-| `github.com/aws/aws-sdk-go-v2/service/internal/presigned-url` | `v1.14.2` | [Apache-2.0](#notice-4) |
-| `github.com/aws/aws-sdk-go-v2/service/signin` | `v1.9.0` | [Apache-2.0](#notice-4) |
-| `github.com/aws/aws-sdk-go-v2/service/sso` | `v1.37.0` | [Apache-2.0](#notice-4) |
-| `github.com/aws/aws-sdk-go-v2/service/ssooidc` | `v1.42.0` | [Apache-2.0](#notice-4) |
-| `github.com/aws/aws-sdk-go-v2/service/sts` | `v1.49.0` | [Apache-2.0](#notice-4) |
-| `github.com/aws/smithy-go` | `v1.28.1` | [Apache-2.0](#notice-6), [NOTICE](#notice-7) |
+| `github.com/aws/aws-sdk-go-v2` | `v1.47.3` | [Apache-2.0](#notice-4), [NOTICE.txt](#notice-5) |
+| `github.com/aws/aws-sdk-go-v2/config` | `v1.33.9` | [Apache-2.0](#notice-4) |
+| `github.com/aws/aws-sdk-go-v2/credentials` | `v1.20.9` | [Apache-2.0](#notice-4) |
+| `github.com/aws/aws-sdk-go-v2/feature/ec2/imds` | `v1.20.3` | [Apache-2.0](#notice-4) |
+| `github.com/aws/aws-sdk-go-v2/internal/configsources` | `v1.5.6` | [Apache-2.0](#notice-4) |
+| `github.com/aws/aws-sdk-go-v2/internal/endpoints/v2` | `v2.8.6` | [Apache-2.0](#notice-4) |
+| `github.com/aws/aws-sdk-go-v2/internal/v4a` | `v1.5.6` | [Apache-2.0](#notice-4) |
+| `github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding` | `v1.13.21` | [Apache-2.0](#notice-4) |
+| `github.com/aws/aws-sdk-go-v2/service/internal/presigned-url` | `v1.14.6` | [Apache-2.0](#notice-4) |
+| `github.com/aws/aws-sdk-go-v2/service/signin` | `v1.10.4` | [Apache-2.0](#notice-4) |
+| `github.com/aws/aws-sdk-go-v2/service/sso` | `v1.38.4` | [Apache-2.0](#notice-4) |
+| `github.com/aws/aws-sdk-go-v2/service/ssooidc` | `v1.43.4` | [Apache-2.0](#notice-4) |
+| `github.com/aws/aws-sdk-go-v2/service/sts` | `v1.51.4` | [Apache-2.0](#notice-4) |
+| `github.com/aws/smithy-go` | `v1.28.5` | [Apache-2.0](#notice-6), [NOTICE](#notice-7) |
 | `github.com/coreos/go-iptables` | `v0.8.0` | [Apache-2.0](#notice-8), [NOTICE](#notice-9) |
 | `github.com/creachadair/msync` | `v0.10.1` | [BSD-3-Clause](#notice-10) |
 | `github.com/digitalocean/go-smbios` | `v0.0.0-20180907143718-390a4f403a8e` | [Apache-2.0](#notice-11) |
@@ -33,40 +33,39 @@ Identical license and notice texts appear once below.
 | `github.com/google/nftables` | `v0.3.0` | [Apache-2.0](#notice-4) |
 | `github.com/hdevalence/ed25519consensus` | `v0.2.0` | [BSD-3-Clause](#notice-15) |
 | `github.com/huin/goupnp` | `v1.3.0` | [BSD-2-Clause](#notice-16) |
-| `github.com/illarion/gonotify/v3` | `v3.0.2` | [MIT](#notice-17) |
-| `github.com/jsimonetti/rtnetlink` | `v1.4.2` | [MIT](#notice-18) |
-| `github.com/kballard/go-shellquote` | `v0.0.0-20180428030007-95032a82bc51` | [MIT](#notice-19) |
-| `github.com/klauspost/compress` | `v1.20.0` | [Apache-2.0, BSD-3-Clause, MIT](#notice-20) |
-| `github.com/kortschak/wol` | `v0.0.0-20200729010619-da482cc4850a` | [BSD-3-Clause](#notice-21) |
-| `github.com/mattn/go-colorable` | `v0.1.15` | [MIT](#notice-22) |
-| `github.com/mattn/go-isatty` | `v0.0.24` | [MIT](#notice-23) |
-| `github.com/mdlayher/genetlink` | `v1.4.0` | [MIT](#notice-24) |
-| `github.com/mdlayher/netlink` | `v1.11.2` | [MIT](#notice-25) |
-| `github.com/mdlayher/socket` | `v0.7.0` | [MIT](#notice-26) |
-| `github.com/mitchellh/go-ps` | `v1.0.0` | [MIT](#notice-27) |
-| `github.com/peterbourgon/ff/v3` | `v3.4.0` | [Apache-2.0](#notice-28) |
-| `github.com/pires/go-proxyproto` | `v0.15.0` | [Apache-2.0](#notice-29) |
-| `github.com/safchain/ethtool` | `v0.7.0` | [Apache-2.0](#notice-30) |
-| `github.com/skip2/go-qrcode` | `v0.0.0-20200617195104-da1b6568686e` | [MIT](#notice-31) |
-| `github.com/tailscale/hujson` | `v0.0.0-20260727124030-b80ff77dac4f` | [BSD-3-Clause](#notice-32) |
-| `github.com/tailscale/netlink` | `v1.1.1-0.20240822203006-4d49adab4de7` | [Apache-2.0](#notice-33) |
-| `github.com/tailscale/peercred` | `v0.0.0-20250107143737-35a0c7bd7edc` | [BSD-3-Clause](#notice-34) |
-| `github.com/tailscale/wireguard-go` | `v0.0.0-20261106233718-9e0ab45c16ca` | [MIT](#notice-35) |
-| `github.com/vishvananda/netns` | `v0.0.5` | [Apache-2.0](#notice-33) |
-| `github.com/x448/float16` | `v0.8.4` | [MIT](#notice-36) |
-| `go4.org/mem` | `v0.0.0-20240501181205-ae6ca9944745` | [Apache-2.0](#notice-28) |
-| `go4.org/netipx` | `v0.0.0-20260823151212-3075585bcbeb` | [BSD-3-Clause](#notice-37) |
-| `golang.org/x/crypto` | `v0.58.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
+| `github.com/jsimonetti/rtnetlink` | `v1.4.2` | [MIT](#notice-17) |
+| `github.com/kballard/go-shellquote` | `v0.0.0-20180428030007-95032a82bc51` | [MIT](#notice-18) |
+| `github.com/klauspost/compress` | `v1.20.2` | [Apache-2.0, BSD-3-Clause, MIT](#notice-19) |
+| `github.com/kortschak/wol` | `v0.0.0-20200729010619-da482cc4850a` | [BSD-3-Clause](#notice-20) |
+| `github.com/mattn/go-colorable` | `v0.1.15` | [MIT](#notice-21) |
+| `github.com/mattn/go-isatty` | `v0.0.24` | [MIT](#notice-22) |
+| `github.com/mdlayher/genetlink` | `v1.4.0` | [MIT](#notice-23) |
+| `github.com/mdlayher/netlink` | `v1.11.2` | [MIT](#notice-24) |
+| `github.com/mdlayher/socket` | `v0.7.0` | [MIT](#notice-25) |
+| `github.com/mitchellh/go-ps` | `v1.0.0` | [MIT](#notice-26) |
+| `github.com/peterbourgon/ff/v3` | `v3.4.0` | [Apache-2.0](#notice-27) |
+| `github.com/pires/go-proxyproto` | `v0.15.0` | [Apache-2.0](#notice-28) |
+| `github.com/safchain/ethtool` | `v0.7.0` | [Apache-2.0](#notice-29) |
+| `github.com/skip2/go-qrcode` | `v0.0.0-20200617195104-da1b6568686e` | [MIT](#notice-30) |
+| `github.com/tailscale/hujson` | `v0.0.0-20260727124030-b80ff77dac4f` | [BSD-3-Clause](#notice-31) |
+| `github.com/tailscale/netlink` | `v1.1.1-0.20240822203006-4d49adab4de7` | [Apache-2.0](#notice-32) |
+| `github.com/tailscale/peercred` | `v0.0.0-20250107143737-35a0c7bd7edc` | [BSD-3-Clause](#notice-33) |
+| `github.com/tailscale/wireguard-go` | `v0.0.0-20261121000637-a8c4fbf26d6c` | [MIT](#notice-34) |
+| `github.com/vishvananda/netns` | `v0.0.5` | [Apache-2.0](#notice-32) |
+| `github.com/x448/float16` | `v0.8.4` | [MIT](#notice-35) |
+| `go4.org/mem` | `v0.0.0-20240501181205-ae6ca9944745` | [Apache-2.0](#notice-27) |
+| `go4.org/netipx` | `v0.0.0-20260823151212-3075585bcbeb` | [BSD-3-Clause](#notice-36) |
+| `golang.org/x/crypto` | `v0.59.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
 | `golang.org/x/exp` | `v0.0.0-20260908205506-85c1c2202aba` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
-| `golang.org/x/net` | `v0.60.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
+| `golang.org/x/net` | `v0.62.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
 | `golang.org/x/oauth2` | `v0.37.0` | [BSD-3-Clause](#notice-1) |
-| `golang.org/x/sync` | `v0.24.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
-| `golang.org/x/sys` | `v0.49.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
-| `golang.org/x/term` | `v0.47.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
-| `golang.org/x/text` | `v0.43.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
+| `golang.org/x/sync` | `v0.25.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
+| `golang.org/x/sys` | `v0.50.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
+| `golang.org/x/term` | `v0.48.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
+| `golang.org/x/text` | `v0.44.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
 | `golang.org/x/time` | `v0.16.0` | [BSD-3-Clause](#notice-1), [PATENTS](#notice-2) |
-| `gvisor.dev/gvisor` | `v0.0.0-20260915211658-a6f909f08a72` | [Apache-2.0, BSD-3-Clause, MIT](#notice-38) |
-| `software.sslmate.com/src/go-pkcs12` | `v0.7.3` | [BSD-3-Clause](#notice-39) |
+| `gvisor.dev/gvisor` | `v0.0.0-20261117040555-0303b2605d5e` | [Apache-2.0, BSD-3-Clause, MIT](#notice-37) |
+| `software.sslmate.com/src/go-pkcs12` | `v0.7.3` | [BSD-3-Clause](#notice-38) |
 
 ## Notice 1
 
@@ -1143,32 +1142,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ~~~~text
 MIT License
-
-Copyright (c) 2018-2023 Ilarion Kovalchuk
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-~~~~
-
-## Notice 18
-
-~~~~text
-MIT License
 ===========
 
 Copyright (C) 2016 Jeroen Simonetti
@@ -1180,7 +1153,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Notice 19
+## Notice 18
 
 ~~~~text
 Copyright (C) 2014 Kevin Ballard
@@ -1204,7 +1177,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE
 OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Notice 20
+## Notice 19
 
 ~~~~text
 Copyright (c) 2012 The Go Authors. All rights reserved.
@@ -1513,7 +1486,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Notice 21
+## Notice 20
 
 ~~~~text
 Copyright ©2015 Dan Kortschak. All rights reserved.
@@ -1540,7 +1513,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Notice 22
+## Notice 21
 
 ~~~~text
 The MIT License (MIT)
@@ -1566,7 +1539,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Notice 23
+## Notice 22
 
 ~~~~text
 Copyright (c) Yasuhiro MATSUMOTO <mattn.jp@gmail.com>
@@ -1580,7 +1553,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Notice 24
+## Notice 23
 
 ~~~~text
 # MIT License
@@ -1594,7 +1567,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Notice 25
+## Notice 24
 
 ~~~~text
 # MIT License
@@ -1608,7 +1581,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Notice 26
+## Notice 25
 
 ~~~~text
 # MIT License
@@ -1622,7 +1595,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Notice 27
+## Notice 26
 
 ~~~~text
 The MIT License (MIT)
@@ -1648,7 +1621,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Notice 28
+## Notice 27
 
 ~~~~text
 Apache License
@@ -1854,7 +1827,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Notice 29
+## Notice 28
 
 ~~~~text
 Apache License
@@ -2060,7 +2033,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Notice 30
+## Notice 29
 
 ~~~~text
 Apache License
@@ -2266,7 +2239,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Notice 31
+## Notice 30
 
 ~~~~text
 Copyright (c) 2014 Tom Harwood
@@ -2290,7 +2263,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Notice 32
+## Notice 31
 
 ~~~~text
 Copyright (c) 2019 Tailscale Inc. All rights reserved.
@@ -2322,7 +2295,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Notice 33
+## Notice 32
 
 ~~~~text
 Apache License
@@ -2518,7 +2491,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Notice 34
+## Notice 33
 
 ~~~~text
 BSD 3-Clause License
@@ -2552,7 +2525,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Notice 35
+## Notice 34
 
 ~~~~text
 Permission is hereby granted, free of charge, to any person obtaining a copy of
@@ -2574,7 +2547,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Notice 36
+## Notice 35
 
 ~~~~text
 MIT License
@@ -2600,7 +2573,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Notice 37
+## Notice 36
 
 ~~~~text
 Copyright (c) 2020 The Inet.af AUTHORS. All rights reserved.
@@ -2632,7 +2605,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Notice 38
+## Notice 37
 
 ~~~~text
 Apache License
@@ -2890,7 +2863,7 @@ Some files carry the "BSD" license, noted at the top of each file:
    POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Notice 39
+## Notice 38
 
 ~~~~text
 Copyright (c) 2015, 2018, 2019 Opsmate, Inc. All rights reserved.
