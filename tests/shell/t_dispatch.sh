@@ -28,6 +28,24 @@ eq ui-bad '{"ok":false,"code":"invalid_param"}' "$(t_page ui fr dark)"
 eq ui-unchanged en "$(dbus get bifrost_ui_lang)"
 eq ui-one-response-each 2 "$(wc -l <"$MOCK_STATE/resp.log" | tr -d ' ')"
 
+# A job request returns before its worker takes over (the test queue never
+# runs it here). A second request in that gap is refused, so one job runs.
+djob="$BIFROST_UPLOAD/bifrost_daemon.json"
+rm -f "$BIFROST_RUN/bg_queue" "$djob"
+eq job-first '{"ok":true,"job":"daemon"}' "$(t_page enable)"
+eq job-second-busy '{"ok":false,"code":"busy"}' "$(t_page enable)"
+eq job-one-queued "daemon start" "$(cat "$BIFROST_RUN/bg_queue")"
+# Two requests at the same time also start one job.
+rm -f "$BIFROST_RUN/bg_queue" "$djob"
+: >"$MOCK_STATE/resp.log"
+t_call 1 enable &
+t_call 1 enable
+wait
+eq job-parallel-one-ok 1 "$(grep -c '"ok":true' "$MOCK_STATE/resp.log")"
+eq job-parallel-one-busy 1 "$(grep -c '"code":"busy"' "$MOCK_STATE/resp.log")"
+eq job-parallel-one-queued "daemon start" "$(cat "$BIFROST_RUN/bg_queue")"
+rm -f "$BIFROST_RUN/bg_queue" "$djob"
+
 t_load
 run_act act_does_not_exist >/dev/null
 eq missing-act not_implemented "$(run_act act_does_not_exist | jq -r .code)"

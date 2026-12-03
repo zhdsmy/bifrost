@@ -11,6 +11,7 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 - Cleaning up tailscaled's ip rules no longer deletes another program's rule that shares a pref in 5210–5270. A delete by pref alone removes the first rule at that pref. Bifrost now matches each tailscaled rule on its whole text and deletes it with its fwmark. The diagnostics count only exact copies.
 - An offline reinstall repairs a damaged core. The installer used to skip the core whenever the installed manifest named the same release. It now compares the size and SHA-256 of the core file itself. When the bytes match, it leaves the file in place but still takes the package manifest, so a new serial applies.
+- Two requests for the same job at the same moment no longer both start it. The busy check and the job record now happen under one lock. A job that is queued but not yet picked up counts as running for 60 seconds.
 
 ## [0.2.14] - 2026-12-03
 

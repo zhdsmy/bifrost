@@ -283,10 +283,16 @@ job_end() {
 }
 
 # job_running <job>: 0 when the job file says running and its process exists.
+# A queued file younger than 60 s counts as running: its pid is the
+# requester, which exits before job_run takes over (job_reap waits as long).
 job_running() {
     _jr_f=$(job_file "$1")
     [ -f "$_jr_f" ] || return 1
-    _jr_pid=$(jq -r 'if .running then .pid else empty end' "$_jr_f" 2>/dev/null)
+    _jr_pid=$(jq -r --argjson t "$(now)" '
+        if .running != true then empty
+        elif .phase == "queued" and ($t - (.started // 0)) <= 60 then "queued"
+        else (.pid // empty) end' "$_jr_f" 2>/dev/null)
+    [ "$_jr_pid" = queued ] && return 0
     [ -n "$_jr_pid" ] && kill -0 "$_jr_pid" 2>/dev/null
 }
 
@@ -312,13 +318,24 @@ job_reap() {
 
 # job_start <job> [args...]: for act_* functions. Refuses a job that is already
 # running, writes the queued job file, starts the job and sets the response.
+# The jobs lock makes the check and the queued file one step, so two requests
+# cannot both start the same job. lock_acquire, not with_lock: some callers
+# already run under with_lock, which does not nest.
 job_start() {
+    lock_acquire jobs 5 || return 1
     if job_running "$1"; then
+        lock_release jobs
         fail busy
         return 1
     fi
-    job_begin "$1" || return 1
-    bg_job "$@" || return 1
+    job_begin "$1"
+    _js_rc=$?
+    lock_release jobs
+    [ "$_js_rc" = 0 ] || return 1
+    bg_job "$@" || {
+        job_end "$1" fail "${BIFROST_ERR:-internal}"
+        return 1
+    }
     BIFROST_RESULT="{\"job\":\"$1\"}"
 }
 

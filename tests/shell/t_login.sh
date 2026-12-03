@@ -184,6 +184,10 @@ no authkey-killed-before-launch sh -c '
 ' 2>/dev/null
 ok authkey-kill-reached-handoff [ -f "$MOCK_STATE/at-handoff" ]
 no authkey-no-orphan-after-kill [ -e "$BIFROST_RUN/authkey" ]
+# The queued file names the killed requester. Like any request whose worker
+# has not taken over yet, it counts as running for 60 s (job_reap waits too).
+ok authkey-killed-queued-running job_running login
+jq '.started -= 61' "$(job_file login)" >"$T/login-job.json" && mv "$T/login-job.json" "$(job_file login)"
 no authkey-no-live-job-after-kill job_running login
 
 # Auth key deleted when job_start fails (fault stub)
