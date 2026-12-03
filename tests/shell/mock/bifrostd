@@ -69,7 +69,10 @@ daemon() {
         exit 1
     }
     echo "$*" >"$MOCK_STATE/daemon.args"
-    echo "TS_LOGS_DIR=${TS_LOGS_DIR:-}" >"$MOCK_STATE/daemon.env"
+    {
+        echo "TS_LOGS_DIR=${TS_LOGS_DIR:-}"
+        echo "TS_DEBUG_MAX_QUEUES=${TS_DEBUG_MAX_QUEUES:-}"
+    } >"$MOCK_STATE/daemon.env"
     sock=""
     for a in "$@"; do
         case "$a" in --socket=*) sock=${a#--socket=} ;; esac

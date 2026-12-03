@@ -170,7 +170,7 @@ RT-AX86U，固件 388.12，软件中心 1.9.61，路由模式，PPPoE。
 
 ### 2.7 headscale 的情况【已核实】
 
-- 最新稳定版是 v0.29.7。它要求客户端不低于 v1.80.0，官方说法是「尽量支持最近 10 个 Tailscale 客户端版本」，发布说明建议客户端用 v1.104.4 或更新。1.104.7 在支持范围内。
+- 容器测试用 v0.29.8。v0.29.7 把每个对等设备的能力版本（Cap）都写成接收方自己的版本；Tailscale 1.106 按对方的能力版本选择握手方式，两端选得不一样，连接失败。v0.29.8 修了这个问题（headscale #3724），所以 1.106 及以后的核心需要 v0.29.8 或更新。v0.29.7 要求客户端不低于 v1.80.0，官方说法是「尽量支持最近 10 个 Tailscale 客户端版本」，发布说明建议客户端用 v1.104.4 或更新。1.104.7 在支持范围内。
 - 登录方式有两种。交互式：`tailscale up --login-server <地址>`，然后管理员在服务器上执行 `headscale auth register --user <用户> --auth-id <ID>`，配了 OIDC 时走单点登录。预授权密钥：`headscale preauthkeys create --user <用户ID>` 生成，默认 1 小时有效、只能用一次；客户端执行 `tailscale up --login-server <地址> --authkey <密钥>`。
 - 宣告的路由要在服务器上批准：`headscale nodes approve-routes`，或者在策略里配 `autoApprovers`。
 - 功能页列出了子网路由、出口节点、MagicDNS、内置 DERP。Funnel、Serve 和网络流日志在功能页上只挂着 issue 链接；本插件用不到这三项。
@@ -413,6 +413,7 @@ TS_LOGS_DIR=/tmp/bifrost-run/logs \
 ```
 
 - `bifrost_no_logs=1` 或者控制服务器不是 Tailscale 官方时，加 `--no-logs-no-support`。
+- 内核没有 RPS 时，加环境变量 `TS_DEBUG_MAX_QUEUES=1`。Tailscale 1.106 起，核心按 CPU 数打开多个 TUN 队列（最多 16 个），没有 RPS 的内核上创建网卡失败。判断方法：`/sys/class/net/*/queues/rx-0` 一个都不存在。1.104 及更早的核心不认这个变量。
 - 端口固定，防火墙规则才能提前写好，用户也才能在上级路由做端口映射。
 
 ### 6.2 启动顺序
@@ -754,7 +755,7 @@ tailscaled 的防火墙模式固定为 `off`，所有规则由 Bifrost 自己的
 ```
 
 - `serial` 每次发布加 1。路由器拒绝安装 `serial` 不大于已安装版本的清单，防止有人拿旧的、签名有效的清单让用户降级到有漏洞的版本。相等时报 `up_to_date`（已是最新），更小或低于见过的最大 `serial` 时报 `old_serial`。
-- `min_plugin` 是这个核心要求的最低插件版本。插件版本低于它时，提示先更新插件。
+- `min_plugin` 是这个核心要求的最低插件版本。插件版本低于它时，提示先更新插件。它来自 `core/recipe.json`，跟随上游时保持不变；核心需要插件配合时手动调高。例如 1.106 起的核心要求 0.2.14，这个版本的插件才会在没有 RPS 的内核上限制 TUN 队列数（6.1 节）。
 - `.assets` 保持只有不压缩版，供 v0.1.0 解析。`upx_assets` 是新增的顶层字段，旧插件会忽略它。
 - 文件的下载地址由 `tag` 和 `file` 拼出来，清单里不写完整地址。
 

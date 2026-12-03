@@ -487,6 +487,16 @@ daemon_ip_rules_guard() {
     done
 }
 
+# Tailscale 1.106 and later open one TUN queue per CPU, up to 16. Creating
+# them fails on kernels built without RPS, which show no rx queues in sysfs.
+# Such kernels get a single queue. Older cores ignore TS_DEBUG_MAX_QUEUES.
+daemon_tun_queues_ok() {
+    for _dtq in "$BIFROST_SYSFS_NET"/*/queues/rx-0; do
+        [ -d "$_dtq" ] && return 0
+    done
+    return 1
+}
+
 # Launch and read the active profile under the caller's state lock.
 daemon_start_ready() {
     daemon_phase precheck 15
@@ -517,12 +527,18 @@ daemon_start_ready() {
         if daemon_should_disable_logs; then
             set -- "$@" --no-logs-no-support
         fi
+        _dst_queues=""
+        if ! daemon_tun_queues_ok; then
+            _dst_queues=1
+            log daemon "the kernel has no rx queues in sysfs; using one TUN queue"
+        fi
         log daemon "starting bifrostd on port $_dst_port"
         # A crash record reads the output after the last marker only.
         printf '==== %s bifrost: starting bifrostd ====\n' "$(date '+%Y-%m-%d %H:%M:%S')" >>"$BIFROST_DLOG" 2>/dev/null
         now >"$BIFROST_RUN/bifrostd.started" 2>/dev/null
         TS_LOGS_DIR="$BIFROST_TS_LOGS" \
-            nohup "$BIFROST_CORE" "$@" </dev/null >>"$BIFROST_DLOG" 2>&1 &
+            nohup env ${_dst_queues:+"TS_DEBUG_MAX_QUEUES=$_dst_queues"} \
+            "$BIFROST_CORE" "$@" </dev/null >>"$BIFROST_DLOG" 2>&1 &
         _dst_pid=$!
         printf '%s\n' "$_dst_pid" | atomic_write "$BIFROST_PIDFILE" 644
 

@@ -36,6 +36,7 @@
 
 : "${BIFROST_TUN:=tailscale0}"
 : "${BIFROST_TUN_DEV:=/dev/net/tun}"
+: "${BIFROST_SYSFS_NET:=/sys/class/net}"
 : "${BIFROST_RELEASE_BASE:=https://github.com/zhdsmy/bifrost/releases/download}"
 : "${BIFROST_CHANNEL_URL:=$BIFROST_RELEASE_BASE/channel-stable/core.json}"
 # The same releases through the GitHub API (PLAN 12.7), only when the release

@@ -6,7 +6,7 @@
 #   bifrost-it-lan-<id> (192.0.2.0/24):    router (.1), lan-host (.10)
 #
 # Stage A (always runs): verifies container runtime (NET_ADMIN, /dev/net/tun,
-#   iptables), headscale v0.29.7 pre-auth key minting, fake software center,
+#   iptables), headscale v0.29.8 pre-auth key minting, fake software center,
 #   LAN echo server, and official tailscale v1.104.7 peer login.
 # Stage B (runs when core/build.sh and P1-P3 libs exist, or with --full):
 #   builds native test core, builds real web/dist, packages Bifrost, installs
@@ -23,7 +23,7 @@ REPO_ROOT=$(cd "$SCRIPT_DIR/../.." && pwd)
 cd "$REPO_ROOT"
 
 # Digest-pinned images (multi-arch manifests supporting linux/amd64 and linux/arm64).
-HEADSCALE_IMG="ghcr.io/juanfont/headscale:v0.29.7@sha256:11f81665e842809db9fe3006a38c56a66e968baa5abd4bac498e86445572b970"
+HEADSCALE_IMG="ghcr.io/juanfont/headscale:v0.29.8@sha256:f549a444481d7ab0ad8b506a7ee43cadb00001a20fbaec34b56f8ccb136735e0"
 TAILSCALE_IMG="tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4"
 ALPINE_IMG="alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc"
 ROUTER_IMG="bifrost-it-router:1"
@@ -99,8 +99,8 @@ echo "==> Creating isolated Docker networks..."
 docker network create --subnet=198.51.100.0/24 --gateway=198.51.100.254 "$WAN_NET" >/dev/null
 docker network create --subnet=192.0.2.0/24 --gateway=192.0.2.254 "$LAN_NET" >/dev/null
 
-# 3. Start headscale v0.29.7 (config copied via docker cp to avoid host bind-mounts).
-echo "==> Starting headscale v0.29.7..."
+# 3. Start headscale v0.29.8 (config copied via docker cp to avoid host bind-mounts).
+echo "==> Starting headscale v0.29.8..."
 mkdir -p "$WORK/hs-etc/headscale" "$WORK/hs-var/lib/headscale" "$WORK/hs-var/run/headscale"
 cp "$SCRIPT_DIR/headscale.yaml" "$WORK/hs-etc/headscale/config.yaml"
 cp "$SCRIPT_DIR/derp.yaml" "$WORK/hs-etc/headscale/derp.yaml"
@@ -158,7 +158,7 @@ if [ -z "$AUTHKEY" ] || [ "$AUTHKEY" = null ]; then
     echo "error: failed to mint headscale pre-auth key" >&2
     exit 1
 fi
-echo "PASS [stage-a] headscale v0.29.7 ready & pre-auth key minted (user=$user_id)"
+echo "PASS [stage-a] headscale v0.29.8 ready & pre-auth key minted (user=$user_id)"
 
 # 7. Verify router container environment (TUN, iptables, mock software center, LAN reachability).
 docker exec "$ROUTER_CTR" sh -eu -c '

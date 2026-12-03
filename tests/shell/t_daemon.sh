@@ -124,7 +124,8 @@ has start-arg-sock "--socket=$BIFROST_SOCK" "$dargs"
 has start-arg-tun "--tun=$BIFROST_TUN" "$dargs"
 has start-arg-port "--port=51820" "$dargs"
 has start-arg-nologs "--no-logs-no-support" "$dargs"
-eq start-env-logs "TS_LOGS_DIR=$BIFROST_TS_LOGS" "$(cat "$MOCK_STATE/daemon.env")"
+eq start-env-logs "TS_LOGS_DIR=$BIFROST_TS_LOGS" "$(sed -n 1p "$MOCK_STATE/daemon.env")"
+eq start-env-queues "TS_DEBUG_MAX_QUEUES=" "$(sed -n 2p "$MOCK_STATE/daemon.env")"
 # Fixed prefs repaired via tailscale set
 tlog=$(ts_log)
 has start-fix-dns "--accept-dns=false" "$tlog"
@@ -299,6 +300,15 @@ pidof_set tailscaled 5555
 ok stop-ip-rules-orig daemon_stop
 no stop-ip-rules-orig-kept grep -q ' rule ' "$MOCK_STATE/ip.log"
 rm -f "$MOCK_STATE/pidof/tailscaled"
+
+# A kernel without rx queues in sysfs (no RPS) gets a single TUN queue.
+fresh
+dbus_seed bifrost_enable=0 bifrost_magicdns=1
+rm -rf "$BIFROST_SYSFS_NET/lo/queues"
+ok start-one-queue daemon_start
+eq start-one-queue-env "TS_DEBUG_MAX_QUEUES=1" "$(sed -n 2p "$MOCK_STATE/daemon.env")"
+has start-one-queue-log "using one TUN queue" "$(cat "$BIFROST_LOG")"
+daemon_stop
 
 # Failed restart while bifrost_enable=1 MUST keep watchdog cron registered!
 fresh

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Stage B of container integration tests: real test core + real Bifrost scripts
-# against headscale v0.29.7, an official tailscale v1.104.7 peer, and a LAN host.
+# against headscale v0.29.8, an official tailscale v1.104.7 peer, and a LAN host.
 #
 # Invoked by tests/container/run.sh when core/build.sh and P1-P3 libs are present.
 # Expects env vars: HS_CTR, ROUTER_CTR, PEER_CTR, LAN_CTR, HS_URL, AUTHKEY, PKG_TAR.
@@ -200,7 +200,8 @@ fi
 # 7. Core update failure scenarios using a local ECDSA P-256 signed fake release.
 echo "==> [B7] Testing core update failure and rollback scenarios..."
 r_exec_stdin <<'EOF'
-mkdir -p /tmp/fake-rel/channel-stable /tmp/fake-rel/core-1.104.7-99 /koolshare/bifrost/keys
+tsver=$(jq -r .tailscale /koolshare/bifrost/core.json)
+mkdir -p /tmp/fake-rel/channel-stable "/tmp/fake-rel/core-${tsver}-99" /koolshare/bifrost/keys
 openssl ecparam -name prime256v1 -genkey -noout -out /tmp/fake-priv.pem 2>/dev/null
 openssl ec -in /tmp/fake-priv.pem -pubout -out /koolshare/bifrost/keys/it-test.pub.pem 2>/dev/null
 httpd -p 127.0.0.1:18082 -h /tmp/fake-rel
@@ -208,7 +209,8 @@ EOF
 
 # 7a: tampered manifest -> bad_signature
 r_exec_stdin <<'EOF'
-jq '.serial = 99 | .tag = "core-1.104.7-99"' /koolshare/bifrost/core.json >/tmp/fake-rel/channel-stable/core.json
+tsver=$(jq -r .tailscale /koolshare/bifrost/core.json)
+jq --arg t "core-${tsver}-99" '.serial = 99 | .tag = $t' /koolshare/bifrost/core.json >/tmp/fake-rel/channel-stable/core.json
 openssl dgst -sha256 -sign /tmp/fake-priv.pem -out /tmp/fake-rel/channel-stable/core.json.sig /tmp/fake-rel/channel-stable/core.json
 jq '.serial = 100' /tmp/fake-rel/channel-stable/core.json >/tmp/fake-rel/channel-stable/core.json.t
 mv /tmp/fake-rel/channel-stable/core.json.t /tmp/fake-rel/channel-stable/core.json
@@ -226,10 +228,11 @@ fi
 # 7b: valid signature, tampered gz -> hash_mismatch
 r_exec_stdin <<'EOF'
 arch=$(jq -r '.assets | keys[0]' /koolshare/bifrost/core.json)
-fname="bifrost-core-1.104.7-99-linux-${arch}.gz"
-jq --arg a "$arch" --arg f "$fname" '.serial = 99 | .revision = 99 | .tag = "core-1.104.7-99" | .assets[$a].file = $f' /koolshare/bifrost/core.json >/tmp/fake-rel/channel-stable/core.json
+tsver=$(jq -r .tailscale /koolshare/bifrost/core.json)
+fname="bifrost-core-${tsver}-99-linux-${arch}.gz"
+jq --arg a "$arch" --arg f "$fname" --arg t "core-${tsver}-99" '.serial = 99 | .revision = 99 | .tag = $t | .assets[$a].file = $f' /koolshare/bifrost/core.json >/tmp/fake-rel/channel-stable/core.json
 openssl dgst -sha256 -sign /tmp/fake-priv.pem -out /tmp/fake-rel/channel-stable/core.json.sig /tmp/fake-rel/channel-stable/core.json
-printf 'corrupted-core-archive\n' >/tmp/fake-rel/core-1.104.7-99/"$fname"
+printf 'corrupted-core-archive\n' >"/tmp/fake-rel/core-${tsver}-99/$fname"
 BIFROST_RELEASE_BASE="http://127.0.0.1:18082" BIFROST_CHANNEL_URL="http://127.0.0.1:18082/channel-stable/core.json" \
     /koolshare/scripts/bifrost_config.sh 12 core-update >/dev/null
 EOF
@@ -252,15 +255,15 @@ cat >/tmp/bad-core <<INNER
 exit 1
 INNER
 chmod 755 /tmp/bad-core
-gzip -9 -n -c /tmp/bad-core >/tmp/fake-rel/core-1.104.7-99/"$fname"
+gzip -9 -n -c /tmp/bad-core >"/tmp/fake-rel/core-${tsver}-99/$fname"
 raw_sha=$(openssl dgst -sha256 -r /tmp/bad-core | cut -d ' ' -f 1)
 raw_sz=$(wc -c </tmp/bad-core | tr -d ' ')
-gz_sha=$(openssl dgst -sha256 -r /tmp/fake-rel/core-1.104.7-99/"$fname" | cut -d ' ' -f 1)
-gz_sz=$(wc -c </tmp/fake-rel/core-1.104.7-99/"$fname" | tr -d ' ')
+gz_sha=$(openssl dgst -sha256 -r "/tmp/fake-rel/core-${tsver}-99/$fname" | cut -d ' ' -f 1)
+gz_sz=$(wc -c <"/tmp/fake-rel/core-${tsver}-99/$fname" | tr -d ' ')
 jq --arg a "$arch" --arg f "$fname" \
    --arg rsha "$raw_sha" --argjson rsz "$raw_sz" \
-   --arg gsha "$gz_sha" --argjson gsz "$gz_sz" \
-   '.serial = 99 | .revision = 99 | .tag = "core-1.104.7-99" | .assets[$a] = {file:$f, size:$gsz, sha256:$gsha, raw_size:$rsz, raw_sha256:$rsha}' \
+   --arg gsha "$gz_sha" --argjson gsz "$gz_sz" --arg t "core-${tsver}-99" \
+   '.serial = 99 | .revision = 99 | .tag = $t | .assets[$a] = {file:$f, size:$gsz, sha256:$gsha, raw_size:$rsz, raw_sha256:$rsha}' \
    /koolshare/bifrost/core.json >/tmp/fake-rel/channel-stable/core.json
 openssl dgst -sha256 -sign /tmp/fake-priv.pem -out /tmp/fake-rel/channel-stable/core.json.sig /tmp/fake-rel/channel-stable/core.json
 BIFROST_RELEASE_BASE="http://127.0.0.1:18082" BIFROST_CHANNEL_URL="http://127.0.0.1:18082/channel-stable/core.json" \

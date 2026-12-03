@@ -7,6 +7,11 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Fixed
+
+- Ready for Tailscale 1.106 cores. From 1.106, the core opens one TUN queue per CPU, up to 16, and that fails on kernels built without RPS. Bifrost now starts the core with `TS_DEBUG_MAX_QUEUES=1` when `/sys/class/net/*/queues/rx-0` is missing. Kernels with RPS, and cores up to 1.104, are not affected. Cores from 1.106 on will require this plugin version (`min_plugin` 0.2.14).
+- The container tests use headscale v0.29.8. v0.29.7 reports every peer's capability version as the receiver's own, so 1.106 peers fail to connect; headscale users need v0.29.8 or later before core 1.106. The core update tests no longer assume core 1.104.7.
+
 ## [0.2.13] - 2026-12-03
 
 ### Fixed

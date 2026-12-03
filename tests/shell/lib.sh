@@ -75,11 +75,13 @@ t_setup() {
     export BIFROST_UPLOAD="$T/upload"
     export BIFROST_DNSMASQ_DIR="$T/dnsmasq.d"
     export BIFROST_TUN_DEV="$T/dev-net-tun"
+    export BIFROST_SYSFS_NET="$T/sys-class-net"
     export BIFROST_BG_SYNC=1
     for _ts_d in "$MOCK_STATE/ts" "$MOCK_STATE/ip" "$MOCK_STATE/pidof" \
         "$BIFROST_KSROOT/scripts" "$BIFROST_KSROOT/bifrost/lib" "$BIFROST_KSROOT/bifrost/bin" \
         "$BIFROST_KSROOT/bifrost/keys" "$BIFROST_KSROOT/configs/bifrost" "$BIFROST_KSROOT/webs" \
-        "$BIFROST_KSROOT/res" "$BIFROST_KSROOT/init.d" "$BIFROST_KSROOT/bin" "$BIFROST_DNSMASQ_DIR"; do
+        "$BIFROST_KSROOT/res" "$BIFROST_KSROOT/init.d" "$BIFROST_KSROOT/bin" "$BIFROST_DNSMASQ_DIR" \
+        "$BIFROST_SYSFS_NET/lo/queues/rx-0"; do
         mkdir -p "$_ts_d"
     done
     : >"$MOCK_STATE/dbus.env"
