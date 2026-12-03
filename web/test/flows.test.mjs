@@ -755,7 +755,60 @@ test("devices page: preserves backend peer order, filters, caps at 200 rows, and
   await page.getByPlaceholder("按设备名或地址筛选…").fill("office-gw");
   assert.equal(await page.locator("main tbody tr").count(), 1);
   await page.getByRole("button", { name: "Ping office-gw", exact: true }).click();
-  await page.getByText(/38 ms · DERP（tok）/).waitFor();
+  const pingWindow = page.getByRole("dialog", { name: "Ping office-gw" });
+  await pingWindow.getByText("DERP（tok）").first().waitFor();
+  await pingWindow.getByText("38 ms").first().waitFor();
+});
+
+test("devices page: Ping opens a window that pings 10 times, counts lost pings, stops on close, and pings again", async (t) => {
+  const { page, url } = await openPreview(t, { initialState: "running" });
+  // The window waits one second between pings.
+  await page.addInitScript(() => {
+    const nativeSetTimeout = window.setTimeout;
+    window.setTimeout = (fn, delay, ...args) => nativeSetTimeout(fn, delay === 1000 ? 5 : delay, ...args);
+  });
+  let pings = 0;
+  const held = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  await page.route("**/_api/", async (route) => {
+    if (JSON.parse(route.request().postData() || "{}").params?.[0] !== "ping") return route.continue();
+    // The third ping gets no reply in time. The software center puts the reply in the string unescaped.
+    if (++pings === 3) return route.fulfill({ body: '{"result": "{"ok":false,"code":"timeout"}"}' });
+    // The second ping of the third run waits, so the window closes mid-run.
+    if (pings === 22) {
+      held.resolve();
+      await release.promise;
+    }
+    return route.continue().catch(() => {});
+  });
+  await page.goto(url);
+  await ready(page);
+  await clickTab(page, "设备");
+
+  const pingButton = page.getByRole("button", { name: "Ping office-gw", exact: true });
+  await pingButton.click();
+  const pingWindow = page.getByRole("dialog", { name: "Ping office-gw" });
+  await pingWindow.getByText("收到 9/10", { exact: true }).waitFor();
+  await pingWindow.getByText("最小 38 ms · 平均 38 ms · 最大 38 ms", { exact: true }).waitFor();
+  assert.equal(await pingWindow.getByRole("listitem").count(), 10);
+  assert.equal(await pingWindow.getByRole("listitem").nth(2).textContent(), "3超时");
+  assert.equal(await pingButton.getAttribute("aria-expanded"), "true");
+  assert.equal(pings, 10);
+
+  await pingWindow.getByRole("button", { name: "再测一次", exact: true }).click();
+  await pingWindow.getByText("收到 10/10", { exact: true }).waitFor();
+  assert.equal(pings, 20);
+
+  // Closing the window stops the run.
+  await pingWindow.getByRole("button", { name: "再测一次", exact: true }).click();
+  await held.promise;
+  await pingWindow.getByRole("button", { name: "停止", exact: true }).waitFor();
+  await pingWindow.getByRole("button", { name: "关闭", exact: true }).click();
+  await pingWindow.waitFor({ state: "hidden" });
+  release.resolve();
+  await page.waitForTimeout(200);
+  assert.equal(pings, 22);
+  assert.equal(await pingButton.getAttribute("aria-expanded"), "false");
 });
 
 test("devices page: long names stay on one line, and column widths resize by drag and keys, persist, and reset", async (t) => {

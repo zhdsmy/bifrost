@@ -205,7 +205,11 @@ export const zhCN = {
   "devices.path.derpRegion": "DERP（{relay}）",
   "devices.exitNodeBadge": "出口节点",
   "devices.ping": "Ping",
-  "devices.pinging": "测速中…",
+  "devices.pingLost": "超时",
+  "devices.pingReceived": "收到 {received}/{sent}",
+  "devices.pingStats": "最小 {min} ms · 平均 {avg} ms · 最大 {max} ms",
+  "devices.pingStop": "停止",
+  "devices.pingAgain": "再测一次",
 
   // Settings page (PLAN 8, 13.4)
   "settings.daemonRequiredBanner": "后台服务未运行，属于 tailscaled 的路由与设备名设置已置灰，启动后可以修改。",

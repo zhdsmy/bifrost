@@ -7,16 +7,15 @@ import { Input } from "@cloudflare/kumo/components/input";
 import { Table } from "@cloudflare/kumo/components/table";
 import { useApp } from "../app/context";
 import { CopyInline } from "../components/CopyInline";
+import { PingPopover, type PingTarget } from "../components/PingPopover";
 import { SectionCard } from "../components/SectionCard";
-import { api } from "../core/api";
 import { formatBytes, formatHandshakeAge } from "../core/format";
-import type { PeerInfo, PingResult, UiLang } from "../core/types";
+import type { PeerInfo, UiLang } from "../core/types";
 
 const MAX_RENDERED_PEERS = 200;
 
 // Column widths in px, cell padding included. The routes column also takes the
-// space left over, so its width is a minimum. The action column is fixed and
-// widens while a ping result or error is shown.
+// space left over, so its width is a minimum. The action column is fixed.
 const COLUMN_LABELS = {
   name: "devices.col.name",
   ip: "devices.col.ip",
@@ -35,7 +34,6 @@ const DEFAULT_WIDTHS: Record<UiLang, ColumnWidths> = {
   en: { name: 104, ip: 144, os: 66, status: 80, path: 102, handshake: 84, traffic: 78, routes: 136 },
 };
 const ACTION_WIDTH = 72;
-const ACTION_WIDTH_WITH_RESULT = 136;
 const MIN_WIDTH = 48;
 const MAX_WIDTH = 480;
 const KEY_STEP = 16;
@@ -123,22 +121,13 @@ function ColumnResizeHandle({
   );
 }
 
-interface RowPingState {
-  loading: boolean;
-  result?: PingResult;
-  error?: string;
-}
-
 export function DevicesPage() {
-  const { status, t, tError, initializing, lang } = useApp();
+  const { status, t, initializing, lang } = useApp();
   const [filter, setFilter] = useState("");
-  const [pings, setPings] = useState<Record<string, RowPingState>>({});
+  const [pingTarget, setPingTarget] = useState<PingTarget | null>(null);
   const [customWidths, setCustomWidths] = useState(loadCustomWidths);
   const widths: ColumnWidths = { ...DEFAULT_WIDTHS[lang], ...customWidths };
-  const actionWidth = Object.values(pings).some((p) => p.result || p.error)
-    ? ACTION_WIDTH_WITH_RESULT
-    : ACTION_WIDTH;
-  const tableWidth = COLUMNS.reduce((sum, id) => sum + widths[id], actionWidth);
+  const tableWidth = COLUMNS.reduce((sum, id) => sum + widths[id], ACTION_WIDTH);
 
   const peers = status?.peers ?? [];
   const onlineCount = useMemo(() => peers.filter((p) => p.online).length, [peers]);
@@ -185,16 +174,6 @@ export function DevicesPage() {
     const next = { ...customWidths };
     delete next[id];
     updateCustomWidths(next);
-  }
-
-  async function handlePing(ip: string) {
-    setPings((prev) => ({ ...prev, [ip]: { loading: true } }));
-    try {
-      const result = await api.ping(ip);
-      setPings((prev) => ({ ...prev, [ip]: { loading: false, result } }));
-    } catch (err) {
-      setPings((prev) => ({ ...prev, [ip]: { loading: false, error: tError(err) } }));
-    }
   }
 
   return (
@@ -248,7 +227,7 @@ export function DevicesPage() {
                 {COLUMNS.map((id) => (
                   <col key={id} style={id === "routes" ? undefined : { width: widths[id] }} />
                 ))}
-                <col style={{ width: actionWidth }} />
+                <col style={{ width: ACTION_WIDTH }} />
               </colgroup>
               <Table.Header>
                 <Table.Row>
@@ -275,7 +254,6 @@ export function DevicesPage() {
               </Table.Header>
               <Table.Body>
                 {visible.map((peer) => {
-                  const ping = pings[peer.ip];
                   return (
                     <Table.Row key={peer.ip} className="group">
                       <Table.Cell className="overflow-hidden">
@@ -341,30 +319,17 @@ export function DevicesPage() {
                         </div>
                       </Table.Cell>
                       <Table.Cell sticky="right">
-                        <div className="grid gap-1">
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            loading={ping?.loading}
-                            disabled={initializing || ping?.loading}
-                            aria-label={`${t("devices.ping")} ${peer.name}`}
-                            onClick={() => {
-                              void handlePing(peer.ip);
-                            }}
-                          >
-                            {ping?.loading ? t("devices.pinging") : t("devices.ping")}
-                          </Button>
-                          {ping?.result && (
-                            <span className="text-xs text-kumo-success tabular-nums">
-                              {t("common.latency", { ms: ping.result.latency_ms })} · {renderPath(ping.result.path, ping.result.relay)}
-                            </span>
-                          )}
-                          {ping?.error && (
-                            <span className="text-xs text-kumo-danger" role="alert">
-                              {ping.error}
-                            </span>
-                          )}
-                        </div>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={initializing}
+                          aria-label={`${t("devices.ping")} ${peer.name}`}
+                          aria-haspopup="dialog"
+                          aria-expanded={pingTarget?.peer.ip === peer.ip}
+                          onClick={(e) => setPingTarget({ peer, anchor: e.currentTarget })}
+                        >
+                          {t("devices.ping")}
+                        </Button>
                       </Table.Cell>
                     </Table.Row>
                   );
@@ -374,6 +339,7 @@ export function DevicesPage() {
           </div>
         )}
       </SectionCard>
+      <PingPopover target={pingTarget} onClose={() => setPingTarget(null)} renderPath={renderPath} />
     </div>
   );
 }

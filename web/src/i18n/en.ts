@@ -207,7 +207,11 @@ export const en: Record<MessageKey, string> = {
   "devices.path.derpRegion": "DERP ({relay})",
   "devices.exitNodeBadge": "Exit Node",
   "devices.ping": "Ping",
-  "devices.pinging": "Pinging…",
+  "devices.pingLost": "Timed out",
+  "devices.pingReceived": "{received}/{sent} received",
+  "devices.pingStats": "min {min} ms · avg {avg} ms · max {max} ms",
+  "devices.pingStop": "Stop",
+  "devices.pingAgain": "Ping again",
 
   // Settings page (PLAN 8, 13.4)
   "settings.daemonRequiredBanner": "Daemon is not running. Tailscaled routing and device name settings are disabled until Bifrost starts.",

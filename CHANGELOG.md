@@ -7,6 +7,10 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Changed
+
+- The Ping button on the Devices tab opens a small window next to it instead of printing one result in the row. The window pings the device 10 times, one second apart, and lists each reply with its latency and path. Lost pings show as timed out. At the end it shows how many replies came back and the minimum, average and maximum latency. Closing the window or pressing Stop ends the run; Ping again starts a new one. The action column keeps its width, so the other columns no longer shrink after a ping.
+
 ## [0.2.15] - 2026-12-03
 
 ### Fixed
