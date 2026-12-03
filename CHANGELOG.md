@@ -7,6 +7,8 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.2.14] - 2026-12-03
+
 ### Security
 
 - Only devices on the LAN bridge (nvram `lan_ifname`, `br0` on a router) can open new connections into the tailnet through the router. The firewall used to accept everything forwarded to `tailscale0`, whatever the input interface. Behind an upstream router, a host on the upstream network could route the tailnet range to this router's WAN address and reach the whole tailnet as the router. Other interfaces now get replies only; new connections from them (WAN, guest networks, VPN server clients) follow the firmware's own FORWARD rules. This applies to IPv4 and IPv6.
