@@ -365,6 +365,8 @@ nezha-kumo-theme 是独立网站，做法不同：用 Vite、`i18next`、Inter �
 
 明确保留的功能：`advertiseroutes`、`useroutes`、`advertiseexitnode`、`useexitnode`、`osrouter`、`iptables`、`dns`、`netstack`、`portmapper`、`peerapiserver`、`peerapiclient`、`health`、`logtail`、`debug`（`debug prefs` 要用）、`serve` 和 `acme`（给命令行用户）、`qrcodes`、`cachenetmap`、`tailnetlock`。
 
+1.106 新增的 `exitnodehealth` 也保留（审阅于 issue #2）。本机用命令行设了 `--exit-node` 时，出口节点离开 tailnet、没有出口路由或没有响应，它会报健康告警，概览页的健康卡片会显示。它只看已有的心跳和流量计数，不额外发包；没设出口节点时不起作用。arm 核心的代码段多 34 KB，文件大小不变，gzip 后多约 10 KB。
+
 每次升级 Tailscale 版本时，自动跟随工作流重新运行 `featuretags --list`。新标签默认保留并开 issue 提醒审阅，不能因为提醒而阻止发布。
 
 ### 5.3 架构
