@@ -279,7 +279,7 @@ export function OverviewPage() {
         <OverviewDetails status={status} />
       ) : (
         (status.health.length > 0 || status.checks.length > 0) && (
-          <HealthCard checks={status.checks} health={status.health} />
+          <HealthCard checks={status.checks} health={status.health} retryAt={status.daemon.retry_at} />
         )
       )}
 

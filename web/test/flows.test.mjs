@@ -41,6 +41,7 @@ test("all nine PLAN 7.1 page states render expected status and primary actions",
     await page.getByRole("button", { name: primaryBtn, exact: true }).first().waitFor();
     if (state === "error") {
       await page.getByText("not in map poll", { exact: true }).waitFor();
+      await page.getByText(/已暂停自动重启。\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} 会自动再试一次/).waitFor();
     }
     await page.close();
   }

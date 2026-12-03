@@ -74,7 +74,19 @@ echo watchdog_gave_up >"$BIFROST_DAEMON_ERR"
 ok refresh-daemon-err status_refresh
 eq state-daemon-err "error watchdog_gave_up" "$(jq -r '"\(.state) \(.error)"' "$ST_OUT")"
 eq check-watchdog '["watchdog_gave_up"]' "$(jq -c '.checks' "$ST_OUT")"
+eq watchdog-no-pause-file null "$(jq -r '.daemon.retry_at' "$ST_OUT")"
+mkdir -p "$BIFROST_RUN"
+echo "1790000000 2" >"$BIFROST_RUN/watchdog.paused"
+ok refresh-watchdog-paused status_refresh
+eq watchdog-retry-at 1790000000 "$(jq -r '.daemon.retry_at' "$ST_OUT")"
+echo "soon 2" >"$BIFROST_RUN/watchdog.paused"
+ok refresh-watchdog-bad-pause status_refresh
+eq watchdog-bad-retry-at null "$(jq -r '.daemon.retry_at' "$ST_OUT")"
+echo "1790000000 2" >"$BIFROST_RUN/watchdog.paused"
 rm -f "$BIFROST_DAEMON_ERR"
+ok refresh-pause-without-err status_refresh
+eq watchdog-retry-at-needs-err null "$(jq -r '.daemon.retry_at' "$ST_OUT")"
+rm -f "$BIFROST_RUN/watchdog.paused"
 
 # --- 5. error start_failed (enabled=1, daemon not running) ---
 ok refresh-not-running status_refresh

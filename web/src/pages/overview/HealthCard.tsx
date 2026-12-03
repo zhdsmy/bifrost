@@ -1,13 +1,16 @@
 import { Banner } from "@cloudflare/kumo/components/banner";
 import { useApp } from "../../app/context";
 import { SectionCard } from "../../components/SectionCard";
+import { formatDateTime } from "../../core/format";
 
 export function HealthCard({
   checks,
   health,
+  retryAt,
 }: {
   checks: readonly string[];
   health: readonly string[];
+  retryAt?: number | null;
 }) {
   const { t, tCheck } = useApp();
   const clean = checks.length === 0 && health.length === 0;
@@ -28,7 +31,11 @@ export function HealthCard({
                   key={code}
                   variant={code === "watchdog_gave_up" ? "error" : "alert"}
                   size="sm"
-                  description={tCheck(code)}
+                  description={
+                    code === "watchdog_gave_up" && retryAt
+                      ? t("overview.health.watchdogPaused", { time: formatDateTime(retryAt) })
+                      : tCheck(code)
+                  }
                 />
               ))}
             </div>

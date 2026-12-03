@@ -236,7 +236,7 @@ export function OverviewDetails({ status }: { status: StatusData }) {
           )}
         </SectionCard>
 
-        <HealthCard checks={status.checks} health={status.health} />
+        <HealthCard checks={status.checks} health={status.health} retryAt={status.daemon.retry_at} />
       </div>
     </>
   );

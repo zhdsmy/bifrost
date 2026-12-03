@@ -11,6 +11,10 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 - Only devices on the LAN bridge (nvram `lan_ifname`, `br0` on a router) can open new connections into the tailnet through the router. The firewall used to accept everything forwarded to `tailscale0`, whatever the input interface. Behind an upstream router, a host on the upstream network could route the tailnet range to this router's WAN address and reach the whole tailnet as the router. Other interfaces now get replies only; new connections from them (WAN, guest networks, VPN server clients) follow the firmware's own FORWARD rules. This applies to IPv4 and IPv6.
 
+### Changed
+
+- The watchdog no longer stops for good after 3 failed restarts within 30 minutes. It pauses automatic restarts and tries again once after 30 minutes, then after 1 hour, then every 2 hours, until a restart works. The Overview tab shows the time of the next try; Enable still retries at once. If the daemon is already running again at that time, the pause ends without a restart. The status file has a new field, `daemon.retry_at`.
+
 ### Fixed
 
 - Ready for Tailscale 1.106 cores. From 1.106, the core opens one TUN queue per CPU, up to 16, and that fails on kernels built without RPS. Bifrost now starts the core with `TS_DEBUG_MAX_QUEUES=1` when `/sys/class/net/*/queues/rx-0` is missing. Kernels with RPS, and cores up to 1.104, are not affected. Cores from 1.106 on will require this plugin version (`min_plugin` 0.2.14).

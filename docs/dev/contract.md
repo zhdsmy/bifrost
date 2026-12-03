@@ -160,7 +160,7 @@ The page translates these. Scripts use no other codes.
 | `no_tun` | `/dev/net/tun` is missing and `tun` cannot be loaded |
 | `state_not_writable` | the state directory cannot be written |
 | `start_failed` | the daemon exited or its socket did not appear in time |
-| `watchdog_gave_up` | three restarts in 30 minutes failed |
+| `watchdog_gave_up` | three restarts in 30 minutes failed; automatic restarts paused until `daemon.retry_at` |
 | `cli_failed` | a `tailscale` command failed |
 | `not_logged_in` | the action needs a logged-in device |
 | `login_expired` | the interactive login was not finished in 10 minutes |
@@ -214,7 +214,7 @@ All in `$BIFROST_UPLOAD` (`/tmp/upload`), written with `json_write` or
     "check": { "checked": 1795429000, "status": "ok", "error": null },
     "build": { "go": "1.27.4", "commit": "cbc74fe4...", "omit": ["aws", "..."] }
   },
-  "daemon": { "running": true, "pid": 1234, "restarts": 0 },
+  "daemon": { "running": true, "pid": 1234, "restarts": 0, "retry_at": null },
   "conflict": { "original_installed": true, "original_running": false },
   "self": {
     "hostname": "router", "dns_name": "router.example.ts.net",
@@ -295,6 +295,9 @@ All in `$BIFROST_UPLOAD` (`/tmp/upload`), written with `json_write` or
   `null`.
 - `daemon.restarts`: watchdog restarts in the last 30 minutes
   (`$BIFROST_RUN/watchdog.restarts`, one Unix time per line, P2 writes).
+- `daemon.retry_at`: with error `watchdog_gave_up`, the Unix time of the next
+  automatic restart (`$BIFROST_RUN/watchdog.paused`: "<time> <pause count>");
+  `null` otherwise. Pauses last 30 min, 1 h, then 2 h each.
 - `routes[].approved`: the CIDR is in `Self.PrimaryRoutes` (or `AllowedIPs`)
   of `status --json`.
 - `checks`: Bifrost's own findings, codes from `fw_incomplete`,

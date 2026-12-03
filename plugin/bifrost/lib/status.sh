@@ -2,7 +2,8 @@
 # Status file generator ($BIFROST_UPLOAD/bifrost_status.json).
 # Contract file: see docs/dev/contract.md, sections 6.1 and 8.
 # No "local" in POSIX sh: function variables use a _<abbr>_ prefix.
-# BIFROST_WATCHDOG_WINDOW is owned by daemon.sh (sourced before status.sh).
+# BIFROST_WATCHDOG_WINDOW and watchdog_paused_read are owned by daemon.sh
+# (sourced before status.sh).
 
 : "${BIFROST_STATUS_MAX_PEERS:=500}"
 : "${BIFROST_MIN_EPOCH:=1700000000}"
@@ -98,6 +99,7 @@ _status_render_jq() {
         --argjson drun "$_sr_drun" \
         --argjson dpid "$_sr_dpid_json" \
         --argjson restarts "$_sr_restarts" \
+        --argjson retry_at "$_sr_retry_at" \
         --argjson oinst "$_sr_orig_inst" \
         --argjson orun "$_sr_orig_run" \
         --argjson port "$_sr_port" \
@@ -318,7 +320,7 @@ _status_render_jq() {
                 },
                 build: (if ($man.build | type) == "object" then $man.build else null end)
             },
-            daemon: { running: $drun, pid: $dpid, restarts: $restarts },
+            daemon: { running: $drun, pid: $dpid, restarts: $restarts, retry_at: $retry_at },
             conflict: { original_installed: $oinst, original_running: $orun },
             self: $self_obj,
             prefs: $prefs_obj,
@@ -425,6 +427,12 @@ status_refresh() {
     if [ -r "$BIFROST_DAEMON_ERR" ]; then
         _sr_raw_err=$(head -n 1 "$BIFROST_DAEMON_ERR" | tr -d ' \t\r\n')
         valid_name "$_sr_raw_err" && _sr_derr=$_sr_raw_err
+    fi
+    # Next automatic restart while the watchdog pauses (PLAN 6.5).
+    _sr_retry_at=null
+    if [ "$_sr_derr" = watchdog_gave_up ] && watchdog_paused_read; then
+        # shellcheck disable=SC2154 # set by watchdog_paused_read (daemon.sh)
+        _sr_retry_at=$_wpr_at
     fi
 
     # Determine fixed state & error in contract 6.1 steps 1-5 order.

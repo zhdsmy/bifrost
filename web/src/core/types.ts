@@ -172,6 +172,8 @@ export interface StatusData {
     running: boolean;
     pid: number | null;
     restarts: number;
+    /** Next automatic restart while the watchdog pauses (watchdog_gave_up). */
+    retry_at?: number | null;
   };
   conflict: {
     original_installed: boolean;

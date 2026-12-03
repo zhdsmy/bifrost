@@ -462,6 +462,48 @@ eq wd-already-gave-up-err watchdog_gave_up "$BIFROST_ERR"
 no wd-already-gave-up-down daemon_running
 eq wd-already-gave-up-no-cli "" "$(ts_log)"
 
+# The pause ends with one retry after 30 min, then 1 h, then every 2 h.
+in_range() { [ "$1" -ge "$2" ] && [ "$1" -le "$3" ]; }
+read -r wd_at wd_n <"$BIFROST_RUN/watchdog.paused"
+eq wd-pause-1 1 "$wd_n"
+ok wd-pause-1-delay in_range $((wd_at - $(now))) 1790 1800
+: >"$MOCK_STATE/daemon.fail"
+for step in 2:3600 3:7200 4:7200; do
+    printf '%s %s\n' "$(($(now) - 1))" "$wd_n" >"$BIFROST_RUN/watchdog.paused"
+    : >"$BIFROST_LOG"
+    no "wd-retry-fails-$step" watchdog_run
+    read -r wd_at wd_n <"$BIFROST_RUN/watchdog.paused"
+    eq "wd-pause-count-$step" "${step%%:*}" "$wd_n"
+    ok "wd-pause-delay-$step" in_range $((wd_at - $(now))) $((${step#*:} - 10)) "${step#*:}"
+    eq "wd-retry-err-$step" watchdog_gave_up "$(cat "$BIFROST_DAEMON_ERR")"
+    has "wd-retry-event-$step" "failed (start_failed); next retry in $((${step#*:} / 60)) min" "$(cat "$BIFROST_LOG")"
+done
+rm -f "$MOCK_STATE/daemon.fail"
+printf '%s %s\n' "$(($(now) - 1))" "$wd_n" >"$BIFROST_RUN/watchdog.paused"
+ok wd-retry-ok watchdog_run
+ok wd-retry-ok-running daemon_running
+no wd-retry-ok-err [ -e "$BIFROST_DAEMON_ERR" ]
+no wd-retry-ok-paused [ -e "$BIFROST_RUN/watchdog.paused" ]
+
+# A healthy daemon at the retry time ends the pause without a restart.
+echo watchdog_gave_up >"$BIFROST_DAEMON_ERR"
+printf '%s 2\n' "$(($(now) - 1))" >"$BIFROST_RUN/watchdog.paused"
+wd_pid=$(daemon_pid)
+ok wd-healthy-resumes watchdog_run
+eq wd-healthy-same-pid "$wd_pid" "$(daemon_pid)"
+no wd-healthy-err [ -e "$BIFROST_DAEMON_ERR" ]
+no wd-healthy-paused [ -e "$BIFROST_RUN/watchdog.paused" ]
+
+# A gave-up error without a pause file starts the first pause.
+echo watchdog_gave_up >"$BIFROST_DAEMON_ERR"
+no wd-no-pause-file watchdog_run
+read -r wd_at wd_n <"$BIFROST_RUN/watchdog.paused"
+eq wd-no-pause-file-count 1 "$wd_n"
+rm -f "$BIFROST_RUN/watchdog.paused"
+wd_pid=$(daemon_pid)
+kill -KILL "$wd_pid"
+ok wd-prune-dead wait_until_dead "$wd_pid"
+
 # Old timestamps (>30 min) are pruned and allow restart again
 daemon_err_clear
 old_ts=$(($(now) - 3600))
@@ -702,7 +744,7 @@ kill -KILL "$ev_pid"
 ok ev-limit-dead wait_until_dead "$ev_pid"
 : >"$MOCK_STATE/syslog.log"
 no ev-limit watchdog_run
-has ev-limit-line "watchdog: restart limit reached (3 in 30 min); gave up until the user acts" "$(syslog)"
+has ev-limit-line "watchdog: restart limit reached (3 in 30 min); automatic restarts paused; next retry in 30 min" "$(syslog)"
 rm -f "$BIFROST_RUN/watchdog.restarts"
 daemon_err_clear
 ok ev-fw-start daemon_start

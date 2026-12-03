@@ -739,6 +739,61 @@ hook_start_nat() {
     return 1
 }
 
+# After the restart limit the watchdog pauses automatic restarts (PLAN 6.5).
+# It tries one restart 30 min after the first pause, 1 h after the second,
+# and every 2 h after that. The file holds "<retry time> <pause count>".
+watchdog_pause() {
+    case "$1" in
+        1) _wp_secs=1800 ;;
+        2) _wp_secs=3600 ;;
+        *) _wp_secs=7200 ;;
+    esac
+    mkdir -p "$BIFROST_RUN" 2>/dev/null
+    printf '%s %s\n' "$(($(now) + _wp_secs))" "$1" | atomic_write "$BIFROST_RUN/watchdog.paused" 644
+    daemon_err_set watchdog_gave_up
+    _wp_min=$((_wp_secs / 60))
+}
+
+# watchdog_paused_read: set _wpr_at and _wpr_n from the pause file.
+watchdog_paused_read() {
+    [ -r "$BIFROST_RUN/watchdog.paused" ] || return 1
+    read -r _wpr_at _wpr_n <"$BIFROST_RUN/watchdog.paused" || return 1
+    valid_uint "$_wpr_at" && valid_uint "$_wpr_n"
+}
+
+# watchdog_retry: while paused, one restart once the retry time has passed.
+# A healthy daemon (started some other way) ends the pause without a restart.
+watchdog_retry() {
+    if ! watchdog_paused_read; then
+        watchdog_pause 1
+        event watchdog "automatic restarts paused; next retry in $_wp_min min"
+        status_refresh || true
+        return 1
+    fi
+    if [ "$(now)" -lt "$_wpr_at" ]; then
+        fail watchdog_gave_up
+        return 1
+    fi
+    if daemon_running && ts_cli status --json >/dev/null 2>&1; then
+        rm -f "$BIFROST_RUN/watchdog.paused"
+        daemon_err_clear
+        event watchdog "bifrostd is running again; automatic restarts resumed"
+        status_refresh || true
+        return 0
+    fi
+    log watchdog "retrying a paused restart (pause $_wpr_n)"
+    if daemon_restart; then
+        rm -f "$BIFROST_RUN/watchdog.paused"
+        event watchdog "paused restart retried ok; automatic restarts resumed"
+        return 0
+    fi
+    _wr_err=${BIFROST_ERR:-internal}
+    watchdog_pause $((_wpr_n + 1))
+    event watchdog "paused restart retried and failed ($_wr_err); next retry in $_wp_min min"
+    status_refresh || true
+    return 1
+}
+
 # watchdog_run: 6-point health check (PLAN 6.5). Called under state lock (wait 0).
 watchdog_run() {
     daemon_trim_logs
@@ -747,8 +802,8 @@ watchdog_run() {
 
     _wd_error=$(cat "$BIFROST_DAEMON_ERR" 2>/dev/null)
     if [ "$_wd_error" = watchdog_gave_up ]; then
-        fail watchdog_gave_up
-        return 1
+        watchdog_retry
+        return $?
     fi
 
     _wd_healthy=1
@@ -786,8 +841,8 @@ $_wd_ts"
             if [ -n "$_wd_kept" ]; then
                 printf '%s\n' "$_wd_kept" | atomic_write "$_wd_rf" 644
             fi
-            event watchdog "restart limit reached ($_wd_cnt in $((BIFROST_WATCHDOG_WINDOW / 60)) min); gave up until the user acts"
-            daemon_err_set watchdog_gave_up
+            watchdog_pause 1
+            event watchdog "restart limit reached ($_wd_cnt in $((BIFROST_WATCHDOG_WINDOW / 60)) min); automatic restarts paused; next retry in $_wp_min min"
             status_refresh || true
             return 1
         fi

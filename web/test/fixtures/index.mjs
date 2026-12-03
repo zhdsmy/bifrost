@@ -267,7 +267,7 @@ export function createStatusFixture(name = "running") {
         ...s,
         state: "error",
         error: "watchdog_gave_up",
-        daemon: { running: false, pid: null, restarts: 3 },
+        daemon: { running: false, pid: null, restarts: 3, retry_at: SAMPLE_NOW + 1800 },
         self: null,
         prefs: null,
         routes: [],
