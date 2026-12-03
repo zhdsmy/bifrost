@@ -760,7 +760,7 @@ test("devices page: preserves backend peer order, filters, caps at 200 rows, and
   await pingWindow.getByText("38 ms").first().waitFor();
 });
 
-test("devices page: Ping opens a window that pings 10 times, counts lost pings, stops on close, and pings again", async (t) => {
+test("devices page: Ping opens a window that pings 10 times, survives clicks elsewhere, and stops when closed", async (t) => {
   const { page, url } = await openPreview(t, { initialState: "running" });
   // The window waits one second between pings.
   await page.addInitScript(() => {
@@ -768,14 +768,19 @@ test("devices page: Ping opens a window that pings 10 times, counts lost pings, 
     window.setTimeout = (fn, delay, ...args) => nativeSetTimeout(fn, delay === 1000 ? 5 : delay, ...args);
   });
   let pings = 0;
-  const held = Promise.withResolvers();
-  const release = Promise.withResolvers();
+  let holdAt = 0;
+  let held = Promise.withResolvers();
+  let release = Promise.withResolvers();
+  function holdPing(n) {
+    holdAt = n;
+    held = Promise.withResolvers();
+    release = Promise.withResolvers();
+  }
   await page.route("**/_api/", async (route) => {
     if (JSON.parse(route.request().postData() || "{}").params?.[0] !== "ping") return route.continue();
     // The third ping gets no reply in time. The software center puts the reply in the string unescaped.
     if (++pings === 3) return route.fulfill({ body: '{"result": "{"ok":false,"code":"timeout"}"}' });
-    // The second ping of the third run waits, so the window closes mid-run.
-    if (pings === 22) {
+    if (pings === holdAt) {
       held.resolve();
       await release.promise;
     }
@@ -795,12 +800,23 @@ test("devices page: Ping opens a window that pings 10 times, counts lost pings, 
   assert.equal(await pingButton.getAttribute("aria-expanded"), "true");
   assert.equal(pings, 10);
 
+  // A click elsewhere on the page mid-run leaves the window open and the run going.
+  holdPing(12);
   await pingWindow.getByRole("button", { name: "再测一次", exact: true }).click();
+  await held.promise;
+  await page.getByText("tailnet 设备", { exact: true }).click();
+  release.resolve();
   await pingWindow.getByText("收到 10/10", { exact: true }).waitFor();
   assert.equal(pings, 20);
 
-  // Closing the window stops the run.
-  await pingWindow.getByRole("button", { name: "再测一次", exact: true }).click();
+  // Esc closes it.
+  await page.keyboard.press("Escape");
+  await pingWindow.waitFor({ state: "hidden" });
+  assert.equal(await pingButton.getAttribute("aria-expanded"), "false");
+
+  // Close ends the run: no ping goes out after it.
+  holdPing(22);
+  await pingButton.click();
   await held.promise;
   await pingWindow.getByRole("button", { name: "停止", exact: true }).waitFor();
   await pingWindow.getByRole("button", { name: "关闭", exact: true }).click();
@@ -808,7 +824,17 @@ test("devices page: Ping opens a window that pings 10 times, counts lost pings, 
   release.resolve();
   await page.waitForTimeout(200);
   assert.equal(pings, 22);
-  assert.equal(await pingButton.getAttribute("aria-expanded"), "false");
+
+  // Another row's Ping moves the window to that device.
+  await pingButton.click();
+  await pingWindow.waitFor();
+  await page.getByRole("button", { name: "Ping relay-box", exact: true }).click();
+  await page.getByRole("dialog", { name: "Ping relay-box" }).waitFor();
+  assert.equal(await pingWindow.count(), 0);
+
+  // Filtering out the row closes the window.
+  await page.getByPlaceholder("按设备名或地址筛选…").fill("office");
+  await page.getByRole("dialog").waitFor({ state: "detached" });
 });
 
 test("devices page: long names stay on one line, and column widths resize by drag and keys, persist, and reset", async (t) => {

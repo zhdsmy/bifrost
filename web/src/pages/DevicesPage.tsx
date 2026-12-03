@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@cloudflare/kumo/components/badge";
 import { Banner } from "@cloudflare/kumo/components/banner";
 import { Button } from "@cloudflare/kumo/components/button";
@@ -147,6 +147,11 @@ export function DevicesPage() {
 
   const visible = filtered.slice(0, MAX_RENDERED_PEERS);
   const truncated = filtered.length > MAX_RENDERED_PEERS;
+  // The ping window hangs off its row's button: close it when the row goes away.
+  const pingRowShown = pingTarget !== null && visible.some((p) => p.ip === pingTarget.peer.ip);
+  useEffect(() => {
+    if (pingTarget && !pingRowShown) setPingTarget(null);
+  }, [pingTarget, pingRowShown]);
   const nowSec = status?.time ?? Math.floor(Date.now() / 1000);
 
   function renderPath(path: PeerInfo["path"], relay: string) {

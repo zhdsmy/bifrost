@@ -1,7 +1,9 @@
 // Ping window for one peer. A non-modal popover anchored to the row's button,
 // like ConfirmDialog (Kumo Dialog lets Tab leave the Shadow DOM). It sends the
 // single-ping action PING_COUNT times, one second apart, and lists each reply.
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+// A click elsewhere on the page does not close it, so a stray click cannot end
+// a run and lose its results; Close, Esc, or another row's Ping does.
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@cloudflare/kumo/components/button";
 import { Popover } from "@cloudflare/kumo/components/popover";
 import { useApp } from "../app/context";
@@ -36,7 +38,6 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
 
 export function PingPopover({ target, onClose, renderPath }: PingPopoverProps) {
   const { overlays, t, tError } = useApp();
-  const titleId = useId();
   // One entry per ping sent: a reply, or null when it timed out.
   const [replies, setReplies] = useState<(PingResult | null)[]>([]);
   const [running, setRunning] = useState(false);
@@ -83,19 +84,26 @@ export function PingPopover({ target, onClose, renderPath }: PingPopoverProps) {
   });
 
   return (
-    <Popover.Root modal={false} open={target !== null} onOpenChange={(open) => !open && onClose()}>
+    <Popover.Root
+      modal={false}
+      open={target !== null}
+      onOpenChange={(open, { reason }) => {
+        if (!open && reason !== "outside-press" && reason !== "focus-out") onClose();
+      }}
+    >
       <Popover.Content
         anchor={target?.anchor}
         container={overlays}
         positionMethod="fixed"
-        side="bottom"
-        align="end"
+        // Beside the button, so the window never covers another row's Ping button.
+        side="left"
+        align="start"
         className="z-50 w-72 max-w-[calc(100vw-2rem)] p-4"
       >
         {target && (
-          <div role="dialog" aria-labelledby={titleId} className="grid gap-3 text-pretty">
+          <div className="grid gap-3 text-pretty">
             <div className="grid gap-0.5">
-              <Popover.Title id={titleId} className="truncate text-sm font-semibold text-kumo-strong">
+              <Popover.Title className="truncate text-sm font-semibold text-kumo-strong">
                 {t("devices.ping")} <span data-raw-value="true">{target.peer.name}</span>
               </Popover.Title>
               <span data-raw-value="true" className="text-xs text-kumo-subtle tabular-nums">
