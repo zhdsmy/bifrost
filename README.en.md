@@ -9,9 +9,9 @@ English | [简体中文](README.md)
 
 ## How Bifrost Differs from the Original Plugin
 
-- **Transparent, reproducible core builds**: Cross-compiled from official Tailscale stable releases (currently v1.104.7) using a public recipe (`core/recipe.json`), build script, complete feature-tag inventory, and omitted-feature list, so anyone can rebuild and compare hashes. The default core is installed uncompressed on JFFS with ~0.02 s CLI startup latency. An optional UPX core shrinks the arm core file from 25.1 MB to 7.7 MB (internal flash filesystems such as JFFS2 and UBIFS already compress files, so the real saving is smaller), but each CLI call takes ~0.33 s on an RT-AX86U and each process decompresses its own copy without sharing memory. Core files are stored gzipped inside offline packages to keep software-center free-space checks low.
+- **Transparent, reproducible core builds**: Cross-compiled from official Tailscale stable releases using a public recipe (`core/recipe.json`), build script, complete feature-tag inventory, and omitted-feature list, so anyone can rebuild and compare hashes. The "Included core" section of each release's notes names the core that release ships. The default core is installed uncompressed on JFFS; an optional UPX core saves core file space. Measured on an RT-AX86U with the v1.104.7 core: the default core starts a CLI call in ~0.02 s; the UPX core shrinks the arm core file from 25.1 MB to 7.7 MB (internal flash filesystems such as JFFS2 and UBIFS already compress files, so the real saving is smaller), but each CLI call takes ~0.33 s and each process decompresses its own copy without sharing memory. Core files are stored gzipped inside offline packages to keep software-center free-space checks low.
 - **Open-source router scripts**: Every script is plain BusyBox POSIX `/bin/sh` with no obfuscation or `shc` wrapping. External inputs pass whitelist validation, `eval` is not used, and state-mutating operations run under an exclusive lock.
-- **Bifrost-managed firewall chains**: `tailscaled` runs with `--netfilter-mode=off`, while Bifrost maintains its own `BIFROST_*` chains. Firmware firewall rebuilds reapply rules without restarting the daemon or dropping tailnet sessions. The local router access toggle works as expected, and CGNAT WAN traffic (`100.64.0.0/10`) is not dropped.
+- **Bifrost-managed firewall chains**: `tailscaled` runs with `--netfilter-mode=off`, while Bifrost maintains its own `BIFROST_*` chains. Firmware firewall rebuilds reapply rules without restarting the daemon or dropping tailnet sessions. The local router access toggle works as expected, and CGNAT WAN traffic (`100.64.0.0/10`) is not dropped. Only devices on the LAN bridge (nvram `lan_ifname`) can open connections into the tailnet; clients on the WAN, guest networks, and VPN servers follow the firmware's own forwarding rules.
 - **Rebuilt web UI**: Runs inside a Shadow DOM so firmware chrome stays intact. Displays device tables, path and relay indicators, route approval status, signed core updates, and redacted diagnostics. Supports Chinese / English and dark / light switching persisted in router config.
 - **Self-hosted control servers & migration**: Connects as a client to headscale (interactive login and pre-auth keys) and supports **Migrate & Switch** from the original plugin with automatic rollback on failure.
 
@@ -87,8 +87,9 @@ Bifrost uses its own module name, dbus keys, file paths, socket, and state direc
 
 ## Self-Hosted Control Servers (headscale)
 
-Bifrost supports connecting as a client to self-hosted control servers (container-tested with **headscale v0.29.7**):
+Bifrost supports connecting as a client to self-hosted control servers (container-tested with **headscale v0.29.8**):
 
+- Cores from Tailscale 1.106 on need headscale v0.29.8 or later. v0.29.7 reports every peer's capability version as the receiver's own, so the handshake between 1.106 devices does not match and they fail to connect.
 - Open **Advanced Options (Control Server / Auth Key)** during login and enter your **Control Server URL** (`https://...` or `http://...`). HTTPS with a publicly trusted CA certificate is recommended; routers use the system CA bundle plus bundled Let's Encrypt roots, and **self-signed certificates are not supported**.
 - Supports both **interactive login** (`AuthURL` and QR code, approved by an admin on your server) and **pre-auth keys**.
 - Non-official control servers force `--no-logs-no-support` so telemetry logs are never sent to Tailscale.

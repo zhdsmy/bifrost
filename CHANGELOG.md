@@ -13,6 +13,7 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 - An offline reinstall repairs a damaged core. The installer used to skip the core whenever the installed manifest named the same release. It now compares the size and SHA-256 of the core file itself. When the bytes match, it leaves the file in place but still takes the package manifest, so a new serial applies.
 - Two requests for the same job at the same moment no longer both start it. The busy check and the job record now happen under one lock. A job that is queued but not yet picked up counts as running for 60 seconds.
 - The page no longer polls forever when the router restarts during a job. The job record lives in `/tmp` and is gone after a reboot. After three "not found" replies in a row, the page stops, says the router may have restarted and asks you to check the result, unlocks the controls and reloads the status.
+- The README no longer names a current core version. Each release's notes name the core it ships. The measured core numbers now state the core version they came from. The English README now has the LAN-bridge rule and the headscale v0.29.8 requirement.
 
 ## [0.2.14] - 2026-12-03
 
