@@ -7,6 +7,8 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-12-03
+
 ### Fixed
 
 - tailscaled's policy routing rules (pref 5210–5270) no longer pile up on kernel 4.1. tailscaled adds all four again whenever any rule in 5200–5299 is deleted, and that kernel keeps duplicates. A transparent proxy that adds its rule without a pref (heimdall, Magic Catling) lands at 5209, so each time it stopped or re-applied after a firewall rebuild, one more copy appeared. Bifrost now adds a no-op rule at pref 5199 before it starts the daemon, which moves such rules to 5198 and below, and removes every leftover copy when it starts and stops. The diagnostics summary reports the copies in `check_ip_rules`.
