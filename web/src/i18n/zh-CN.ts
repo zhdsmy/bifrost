@@ -86,6 +86,7 @@ export const zhCN = {
 
   // Overview cards
   "overview.section.self": "本机信息",
+  "overview.self.console": "Tailscale 控制台",
   "overview.field.hostname": "设备名",
   "overview.field.tailnetIps": "tailnet 地址",
   "overview.field.magicdns": "MagicDNS 名称",

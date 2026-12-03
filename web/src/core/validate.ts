@@ -122,6 +122,10 @@ export function validLoginServer(value: string): boolean {
   return /^[A-Za-z0-9.-]+$/.test(host);
 }
 
+// The machines page of Tailscale's admin console. Only the official control
+// server has it; a custom server (headscale) has no common admin page.
+export const OFFICIAL_CONSOLE_URL = "https://login.tailscale.com/admin/machines";
+
 const OFFICIAL_CONTROL_URLS = new Set([
   "",
   "https://controlplane.tailscale.com",

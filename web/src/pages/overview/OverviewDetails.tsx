@@ -1,11 +1,12 @@
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
 import { Badge } from "@cloudflare/kumo/components/badge";
 import { Banner } from "@cloudflare/kumo/components/banner";
-import { Button } from "@cloudflare/kumo/components/button";
+import { Button, LinkButton } from "@cloudflare/kumo/components/button";
 import { useApp } from "../../app/context";
 import { CopyInline } from "../../components/CopyInline";
 import { DetailItem, DetailList, SectionCard } from "../../components/SectionCard";
 import { analyzeKeyExpiry, formatIsoDate, isCoreUpToDate } from "../../core/format";
+import { OFFICIAL_CONSOLE_URL } from "../../core/validate";
 import type {
   JobProgressState,
   NetcheckJobData,
@@ -13,8 +14,6 @@ import type {
   UpdateJobData,
 } from "../../core/types";
 import { HealthCard } from "./HealthCard";
-
-const OFFICIAL_CONSOLE_URL = "https://login.tailscale.com/admin/machines";
 
 export function OverviewDetails({ status }: { status: StatusData }) {
   const { jobs, setTab, t, tErrorCode } = useApp();
@@ -34,7 +33,18 @@ export function OverviewDetails({ status }: { status: StatusData }) {
   return (
     <>
       {self && (
-        <SectionCard title={t("overview.section.self")}>
+        <SectionCard
+          title={t("overview.section.self")}
+          action={
+            // A custom control server (headscale) has no common admin page.
+            self.official && (
+              <LinkButton size="sm" variant="secondary" href={OFFICIAL_CONSOLE_URL} external>
+                {t("overview.self.console")}
+                <ArrowSquareOutIcon size={12} aria-hidden />
+              </LinkButton>
+            )
+          }
+        >
           {keyExpiry?.expired && (
             <Banner variant="error" role="alert" title={t("overview.keyExpired")} />
           )}

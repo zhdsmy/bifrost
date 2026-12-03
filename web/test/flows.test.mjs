@@ -571,6 +571,31 @@ test("overview: a device whose key never expires says so", async (t) => {
   await expiry.getByText("不过期", { exact: true }).waitFor();
 });
 
+test("overview: the device card links to the Tailscale admin console unless a custom control server is in use", async (t) => {
+  const consoleLink = (page) => page.getByRole("link", { name: "Tailscale 控制台" });
+  const { page, url } = await openPreview(t, { initialState: "running" });
+  await page.goto(url);
+  await ready(page);
+  const link = consoleLink(page);
+  await link.waitFor();
+  assert.equal(await link.getAttribute("href"), "https://login.tailscale.com/admin/machines");
+  assert.equal(await link.getAttribute("target"), "_blank");
+  assert.match(await link.getAttribute("rel"), /noopener/);
+  await page.close();
+
+  const custom = await openPreview(t, {
+    initialState: "running",
+    mutateStatus: (s) => {
+      s.self.official = false;
+      s.self.control = "https://hs.example.org";
+    },
+  });
+  await custom.page.goto(custom.url);
+  await ready(custom.page);
+  await custom.page.getByText("https://hs.example.org", { exact: true }).waitFor();
+  assert.equal(await consoleLink(custom.page).count(), 0);
+});
+
 test("a fresh page omits finished daemon, migration and update mutation results", async (t) => {
   const finished = {
     schema: 1, running: false, phase: "done", progress: 100, ok: true, code: null,

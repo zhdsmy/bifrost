@@ -88,6 +88,7 @@ export const en: Record<MessageKey, string> = {
 
   // Overview cards
   "overview.section.self": "This Device",
+  "overview.self.console": "Tailscale Admin Console",
   "overview.field.hostname": "Device Name",
   "overview.field.tailnetIps": "Tailnet IPs",
   "overview.field.magicdns": "MagicDNS Name",
