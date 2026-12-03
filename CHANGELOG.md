@@ -7,6 +7,8 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-12-03
+
 ### Added
 
 - The This Device card on the Overview tab links to the Tailscale admin console. The link is hidden for a custom control server, which has no common admin page.
