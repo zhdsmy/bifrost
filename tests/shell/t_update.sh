@@ -211,6 +211,17 @@ _ino_after=$(ls -i "$BIFROST_CORE" | awk '{print $1}')
 eq install-file-identical-inode "$_ino_before" "$_ino_after"
 ok install-file-lower-serial-keeps core_install_file "$FIX/v1-arm.gz" "$FIX/m1.json" arm
 eq install-file-kept-serial 2 "$(jq -r .serial "$BIFROST_MANIFEST")"
+# The same bytes with a newer manifest keep the file and take the manifest.
+jq '.serial = 3' "$FIX/m2.json" >"$FIX/m2s3.json"
+ok install-file-same-bytes-new-serial core_install_file "$FIX/v2-arm.gz" "$FIX/m2s3.json" arm
+eq install-file-same-bytes-serial 3 "$(jq -r .serial "$BIFROST_MANIFEST")"
+# shellcheck disable=SC2012
+eq install-file-same-bytes-inode "$_ino_before" "$(ls -i "$BIFROST_CORE" | awk '{print $1}')"
+# A damaged core is replaced although the manifest already names the package.
+: >"$BIFROST_CORE"
+ok install-file-repairs-damaged core_install_file "$FIX/v2-arm.gz" "$FIX/m2s3.json" arm
+eq install-file-repaired-sha "$(sha256_file "$FIX/v2-arm")" "$(sha256_file "$BIFROST_CORE")"
+eq install-file-repaired-serial 3 "$(jq -r .serial "$BIFROST_MANIFEST")"
 uname_set armv7l
 
 # core_install_file refuses when real daemon is running

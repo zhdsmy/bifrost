@@ -1147,6 +1147,7 @@ tailscaled 的防火墙模式固定为 `off`，所有规则由 Bifrost 自己的
    - 通过后改名为 `bifrostd`，建 `tailscale` 符号链接；
    - 不通过（空间不足或文件损坏）就删掉 `.new`。升级时保留旧核心继续用，并提示；新装时停止安装并清理。
    - 升级时，如果已安装的核心比包里的新（`serial` 更大），保留已安装的，不降级。
+   - 磁盘上的核心文件和包里的核心字节相同（先比大小，再比 `sha256`）时不重写闪存，只在 `core.json` 不同时换掉清单。判断读的是文件本身，不是已安装的清单，所以重装同一个包能修好损坏的核心。
 5. **装其他文件**：脚本、库、图标、公钥、许可证。`uninstall.sh` 复制为 `/koolshare/scripts/uninstall_bifrost.sh`；建 `init.d` 的两个符号链接和 `/koolshare/bin/bifrost`。
 6. **换页面**，顺序照 po0fw 的 `install.sh`，保证外壳引用的资源始终完整：
    1. 从包里的 `Module_bifrost.asp` 读出资源文件名，确认包里有这一对 JS 和 CSS；

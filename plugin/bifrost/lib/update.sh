@@ -672,13 +672,23 @@ _upd_install_package() {
     [ -r "$_ci_gz" ] && [ -r "$_ci_man" ] || { fail bad_manifest; return 1; }
     _upd_parse_manifest "$_ci_man" "$_ci_arch" any 0 || return 1
 
-    # The package core wins unless the installed one is newer or the same
-    # file; an identical core is not rewritten to flash.
-    if [ -x "$BIFROST_CORE" ] && {
-        [ "$(_upd_installed_serial)" -gt "$_UM_SERIAL" ] ||
-            [ "$(jq -r '[.assets[]][0].raw_sha256 // ""' "$BIFROST_MANIFEST" 2>/dev/null)" = "$_UM_RAW_SHA" ]
-    }; then
+    # The package core wins unless the installed one is newer.
+    if [ -x "$BIFROST_CORE" ] && [ "$(_upd_installed_serial)" -gt "$_UM_SERIAL" ]; then
         ln -sf bifrostd "$BIFROST_CLI" || { fail internal; return 1; }
+        return 0
+    fi
+    # A core file that already has the package's bytes is not rewritten to
+    # flash. The check reads the file itself, not the installed manifest, so
+    # a damaged core is replaced. The manifest still follows the package.
+    if [ -x "$BIFROST_CORE" ] && [ "$(file_size "$BIFROST_CORE")" = "$_UM_RAW_SIZE" ] &&
+        [ "$(sha256_file "$BIFROST_CORE")" = "$_UM_RAW_SHA" ]; then
+        _upd_stage_manifest "$_ci_man" "$_ci_arch" "$_UM_VARIANT" "$_ut_manifest" || return 1
+        if ! ln -sf bifrostd "$BIFROST_CLI" || {
+            ! cmp -s "$_ut_manifest" "$BIFROST_MANIFEST" && ! mv -f "$_ut_manifest" "$BIFROST_MANIFEST"
+        }; then
+            fail internal
+            return 1
+        fi
         return 0
     fi
     _upd_unpack_candidate "$_ci_gz" "$_UM_RAW_SIZE" &&
