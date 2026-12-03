@@ -7,6 +7,10 @@ plugin versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Fixed
+
+- Cleaning up tailscaled's ip rules no longer deletes another program's rule that shares a pref in 5210–5270. A delete by pref alone removes the first rule at that pref. Bifrost now matches each tailscaled rule on its whole text and deletes it with its fwmark. The diagnostics count only exact copies.
+
 ## [0.2.14] - 2026-12-03
 
 ### Security

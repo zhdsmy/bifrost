@@ -279,7 +279,7 @@ mkdir -p "$BIFROST_CRASH_DIR"
 printf 'crash-body-line peer 198.51.100.23\n' >"$BIFROST_CRASH_DIR/crash-20261124-160000.txt"
 # Three copies of each tailscaled rule in IPv4, one in IPv6, two other rules in range.
 _ts4=$(printf '5210:\tfrom all fwmark 0x80000/0xff0000 lookup main\n5270:\tfrom all lookup 52\n')
-ip_out "-4 rule show" "$(printf '0:\tfrom all lookup local\n5199:\tfrom all nop\n5209:\tfrom all fwmark 0x2333 lookup 233\n%s\n%s\n%s\n5280:\tfrom all lookup 99\n32766:\tfrom all lookup main\n' "$_ts4" "$_ts4" "$_ts4")"
+ip_out "-4 rule show" "$(printf '0:\tfrom all lookup local\n5199:\tfrom all nop\n5209:\tfrom all fwmark 0x2333 lookup 233\n%s\n5210:\tfrom all iif wg0 lookup main\n%s\n%s\n5280:\tfrom all lookup 99\n32766:\tfrom all lookup main\n' "$_ts4" "$_ts4" "$_ts4")"
 ip_out "-6 rule show" "$(printf '0:\tfrom all lookup local\n%s\n32766:\tfrom all lookup main\n' "$_ts4")"
 
 ok act-logs-ok act_logs
@@ -302,7 +302,7 @@ ok logs-summary-time grep -Eqx "time: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{
 ok logs-sec-script grep -Fqx "== bifrost.log ==" "$LF"
 ok logs-sec-daemon grep -Fqx "== bifrostd.log ==" "$LF"
 ok logs-has-backend grep -Fq "backend_state: Running" "$LF"
-ok logs-ip-rules grep -Fqx "check_ip_rules: copies=3 other=5209,5280" "$LF"
+ok logs-ip-rules grep -Fqx "check_ip_rules: copies=3 other=5209,5210,5280" "$LF"
 ok logs-sec-crash grep -Fqx "== crash records ==" "$LF"
 ok logs-crash-name grep -Fqx -- "-- crash-20261124-160000.txt --" "$LF"
 ok logs-crash-body grep -Fqx "crash-body-line peer <ipv4>" "$LF"

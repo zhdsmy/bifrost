@@ -545,13 +545,17 @@ _diag_jffs_free_kb() {
 }
 
 # _diag_ip_rules: most copies of one tailscaled policy rule in a family, and
-# the prefs of other rules in 5200-5299 (daemon.sh, BIFROST_IPRULE_GUARD).
+# the prefs of other rules in 5200-5299 (ip_rules_classify in daemon.sh).
 _diag_ip_rules() {
-    { ip -4 rule show; echo '-6'; ip -6 rule show; } 2>/dev/null | awk '
+    {
+        ip -4 rule show 2>/dev/null | ip_rules_classify
+        echo '-6'
+        ip -6 rule show 2>/dev/null | ip_rules_classify
+    } | awk '
         $1 == "-6" { fam = 6; next }
-        { p = $1 + 0 }
+        { p = $2 + 0 }
         p < 5200 || p > 5299 { next }
-        p == 5210 || p == 5230 || p == 5250 || p == 5270 { if (++n[fam p] > m) m = n[fam p]; next }
+        $1 == "ts" { if (++n[fam p] > m) m = n[fam p]; next }
         !seen[p]++ { o = (o == "" ? p : o "," p) }
         END { printf "copies=%d other=%s\n", m, (o == "" ? "none" : o) }'
 }

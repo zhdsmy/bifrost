@@ -462,18 +462,32 @@ daemon_crash_note() {
 # lands at 5209 and starts a restore each time that program deletes it.
 # A no-op rule at BIFROST_IPRULE_GUARD moves such rules below the range.
 
+# ip_rules_classify: read `ip rule show` and print one line per rule:
+# "ts <pref> <selectors>" for a copy of a tailscaled rule, "guard <pref> nop"
+# for the guard, "other <pref>" for any other rule. A rule matches on its
+# whole text, so another program's rule at the same pref stays "other". The
+# selectors delete that rule; the kernel ignores selectors a delete leaves
+# out, so they carry the fwmark where tailscaled's rule has one.
+ip_rules_classify() {
+    awk -v g="$BIFROST_IPRULE_GUARD" '
+        { p = $1; sub(/:$/, "", p); r = $2; for (i = 3; i <= NF; i++) r = r " " $i }
+        p == g && r == "from all nop" { print "guard", p, "nop"; next }
+        p == "5210" && r == "from all fwmark 0x80000/0xff0000 lookup main" { print "ts", p, "fwmark 0x80000/0xff0000 table main"; next }
+        p == "5230" && r == "from all fwmark 0x80000/0xff0000 lookup default" { print "ts", p, "fwmark 0x80000/0xff0000 table default"; next }
+        p == "5250" && r == "from all fwmark 0x80000/0xff0000 unreachable" { print "ts", p, "fwmark 0x80000/0xff0000 type unreachable"; next }
+        p == "5270" && r == "from all lookup 52" { print "ts", p, "table 52"; next }
+        { print "other", p }'
+}
+
 # daemon_ip_rules_clear: remove the guard and every copy of tailscaled's
 # rules. Only while no tailscaled runs: a running one adds them back.
 daemon_ip_rules_clear() {
     for _dirc_fam in -4 -6; do
-        ip "$_dirc_fam" rule show 2>/dev/null | awk -v g="$BIFROST_IPRULE_GUARD" '
-            $1 == g ":" && $NF == "nop" { print g, "nop"; next }
-            $1 == "5210:" && $NF == "main" { print "5210 table main"; next }
-            $1 == "5230:" && $NF == "default" { print "5230 table default"; next }
-            $1 == "5250:" && $NF == "unreachable" { print "5250 type unreachable"; next }
-            $1 == "5270:" && $NF == "52" { print "5270 table 52" }' |
-            while read -r _dirc_pref _dirc_key _dirc_val; do
-                ip "$_dirc_fam" rule del pref "$_dirc_pref" "$_dirc_key" ${_dirc_val:+"$_dirc_val"} 2>/dev/null
+        ip "$_dirc_fam" rule show 2>/dev/null | ip_rules_classify |
+            while read -r _dirc_kind _dirc_pref _dirc_sel; do
+                [ "$_dirc_kind" = other ] && continue
+                # shellcheck disable=SC2086 # fixed selector words from ip_rules_classify
+                ip "$_dirc_fam" rule del pref "$_dirc_pref" $_dirc_sel 2>/dev/null
             done
     done
 }

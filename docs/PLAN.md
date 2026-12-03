@@ -672,6 +672,7 @@ tailscaled 的防火墙模式固定为 `off`，所有规则由 Bifrost 自己的
   - 其他情况（带条件的规则、内置目标 `ACCEPT`、`DROP` 等）守护把 Bifrost 挪回第一条。如果两个插件互相抢位置，系统日志里会记录，README 里写处理办法。
 - 策略路由：heimdall 和 merlinclash 加 `fwmark 0x2333 table 233` 时不指定优先级（heimdall 的设计决定，沿用 0.4.x）。内核取「0 之后最小的优先级减 1」，tailscaled 的规则在时就是 5209，落在 tailscaled 监视的区间里。这些插件停止或在防火墙重建后重新下发时会删这条规则，tailscaled 每次都多加一份副本（第 3 节「规则恢复」；开发机上 heimdall 的停止和重新下发时间与 tailscaled 的恢复日志逐条对上）。Ratatoskr 不用策略路由。
   - 处理：启动 daemon 前在 5199 加一条 `nop` 规则，不处理任何包，只让之后不指定优先级的规则落在 5198 及以下。它们和 tailscaled 规则的先后不变（原来就在前面），不用改其他插件。启动前和停止后删掉 tailscaled 规则的全部副本（此时没有 tailscaled 在恢复规则）；停止时也删掉占位规则。
+  - 按规则的完整内容认 tailscaled 的规则（如 `from all fwmark 0x80000/0xff0000 lookup main`），不只看优先级和路由表。删除时带上 `fwmark`：`ip rule del` 不检查没写的条件，只写优先级和路由表会删掉同一位置上其他程序的规则（比如带 `iif` 的规则）。5270 的 `from all lookup 52` 没有别的条件可带，但 52 号路由表是 tailscaled 自己的。
   - 运行中已经落在区间里的规则（Bifrost 升级前就加的），下次被删时还会多一份，之后它重新加到 5198；下次启停时副本清掉。
   - 诊断文本的 `check_ip_rules` 报告某条规则最多的副本数，以及区间里其他程序的规则。
 
