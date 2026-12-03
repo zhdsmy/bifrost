@@ -121,6 +121,7 @@ Bifrost 支持作为客户端接入自建控制服务器（容器测试验证版
 - 其他插件在 iptables 主链首位插入无条件跳转（如 Lucky 的 `-j LUCKY`）时，Bifrost 排在它后面，不和它抢位。那个插件的规则会先处理数据包，例如它放行的端口，关闭「允许 tailnet 访问路由器本机」后 tailnet 设备仍能访问。
 - nat 表 `PREROUTING` 链首位的规则只匹配另一个入站网卡时（如 Ratatoskr 的 `-i ppp0`、heimdall 的 `-i br0`），Bifrost 也排在它后面。这类规则碰不到 tailnet 的数据包，顺序不影响结果。
 - 其他插件在首位插入其他带条件的规则时，Bifrost 守护会把自己的跳转挪回首位，并在系统日志和脚本日志（`/tmp/bifrost-run/bifrost.log`）中记录。如果对方也反复抢位，请调整对应插件的规则顺序或绕过配置。
+- Bifrost 运行时，`ip rule` 里有一条优先级 5199 的 `nop` 规则。它不处理任何数据包，作用是让其他插件不指定优先级的策略路由规则（如 heimdall、merlinclash 的 `fwmark 0x2333`）落在 5198 及以下，不进入 tailscaled 监视的 5200–5299。否则这些插件每删一次自己的规则，tailscaled 就多加一份自己的规则（4.1 内核不拒绝重复规则）。停止时这条规则和残留的副本一起删掉。
 
 ### 命令行提示
 

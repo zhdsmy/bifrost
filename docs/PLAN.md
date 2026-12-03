@@ -158,7 +158,7 @@ RT-AX86U，固件 388.12，软件中心 1.9.61，路由模式，PPPoE。
 - **防火墙模式**：`--netfilter-mode` 有 `on`、`nodivert`、`off`。`on` 模式下，tailscaled 自己建 `ts-input`、`ts-forward`、`ts-postrouting` 三条链并挂到主链上。开发机上的 `ts-input` 里有这两条：
   - `-i tailscale0 -j ACCEPT`：放行 tailnet 的全部入站；
   - `-s 100.64.0.0/10 ! -i tailscale0 -j DROP`：丢弃来源在这个网段、但不是从 `tailscale0` 进来的包。运营商级 NAT 常用这个网段。
-- **规则恢复**：源码里只有 `ip rule` 被删后的恢复逻辑，没有找到 iptables 规则被清空后的恢复逻辑。
+- **规则恢复**：源码里只有 `ip rule` 被删后的恢复逻辑，没有找到 iptables 规则被清空后的恢复逻辑。tailscaled 的策略路由规则在 5210、5230、5250、5270；5200–5299 里任何一条规则被删，它就把四条重新加一遍，加之前不查重。4.1 内核接受重复规则，所以每恢复一次多一份，停止时只删一份（开发机 2026-12-03 每条有 10 份）。内核 6.18 拒绝重复规则（容器实测）。`--cleanup` 不删策略路由规则。处理见 9.4 节。
 - **自带更新**：`clientupdate` 会下载官方 tarball，用里面的 `tailscale` 和 `tailscaled` 替换本机的两个程序文件，再尝试用 systemd 或 init.d 重启。
 - **清理**：tailscaled 每次启动先清理一次上次留下的路由和规则；`tailscaled --cleanup` 只做清理然后退出。
 - **日志上传**：`--no-logs-no-support` 或环境变量 `TS_NO_LOGS_NO_SUPPORT=true` 关闭上传。`TS_LOGS_DIR` 指定日志缓冲文件的目录。
@@ -424,7 +424,7 @@ TS_LOGS_DIR=/tmp/bifrost-run/logs \
    - 没有别的 tailscaled 在运行（原版，或用户自己起的）。判断方法：存在 `tailscale0`，但它不属于 Bifrost 的 PID；
    - state 目录可写。
 3. 建运行时目录，目录权限 700。
-4. 启动 daemon，写 PID 文件。
+4. 删掉 tailscaled 策略路由规则的残留副本，加占位规则（9.4 节）。启动 daemon，写 PID 文件。
 5. 等 socket 可用，最多 15 秒。
 6. 核对固定的 prefs（4.3 节），不一致就改。
 7. 应用防火墙规则（第 9 节）。daemon 拿到第一份网络映射（来自控制服务器或磁盘缓存）之前，状态是 `NoState`，读不到 tailnet 地址，管理页面的 DNAT 规则就建不出来。所以先等状态离开 `NoState`，最多 10 秒；超时就先不带地址应用，由守护补上。
@@ -439,7 +439,7 @@ TS_LOGS_DIR=/tmp/bifrost-run/logs \
 1. 取锁，删掉守护任务。
 2. 删掉 Bifrost 的防火墙链和 dnsmasq 配置。
 3. 给 daemon 发 `TERM`，最多等 10 秒。超时才发 `KILL`。
-4. 执行 `bifrostd --cleanup`，清理残留的网卡地址、路由和策略路由规则。
+4. 执行 `bifrostd --cleanup`，清理残留的网卡地址和路由。再删掉 tailscaled 策略路由规则的全部副本和占位规则（9.4 节）；原版插件的 tailscaled 在运行时跳过这一步，它用的是同样的规则。
 5. 写状态文件。
 
 停止不执行 `tailscale down` 或 `logout`。设备在 tailnet 里显示为离线，再次启动后恢复。
@@ -665,6 +665,10 @@ tailscaled 的防火墙模式固定为 `off`，所有规则由 Bifrost 自己的
   - 插进来的是到自定义链的无条件跳转（如 Lucky 的 `-A INPUT -j LUCKY`）时，Bifrost 不挪。Lucky 会定时把自己的跳转挪回第一条；两边都挪，每次守护都会重建规则、写一条事件，停不下来（2026-12 在开发机上见到，36 小时 1100 多条）。代价：那条链先处理包。例如它放行的端口，关闭「允许 tailnet 访问路由器本机」后 tailnet 设备仍能访问；它在 FORWARD 里直接放行 `tailscale0` 的包时，Bifrost 的转换源地址标记和 MSS 钳制不会执行。
   - nat 的 `PREROUTING` 例外：Ratatoskr 的 `-i ppp0 -j RATATOSKR_DNAT` 和 heimdall 的 `-i br0 -j HEIMDALL` 在防火墙重建后插到第一条。它们只检查跳转在不在，不会定时挪；但守护每次重建后都会挪一次、写一条事件。`BIFROST_PREROUTING` 的规则都带 `-i tailscale0`，只匹配另一个入站网卡的规则碰不到同一个包，先后没有区别，所以这类规则排在前面也不挪。`INPUT` 不适用（UDP 端口规则匹配所有网卡），`FORWARD` 和 `POSTROUTING` 也不适用（有 `-o` 规则）。
   - 其他情况（带条件的规则、内置目标 `ACCEPT`、`DROP` 等）守护把 Bifrost 挪回第一条。如果两个插件互相抢位置，系统日志里会记录，README 里写处理办法。
+- 策略路由：heimdall 和 merlinclash 加 `fwmark 0x2333 table 233` 时不指定优先级（heimdall 的设计决定，沿用 0.4.x）。内核取「0 之后最小的优先级减 1」，tailscaled 的规则在时就是 5209，落在 tailscaled 监视的区间里。这些插件停止或在防火墙重建后重新下发时会删这条规则，tailscaled 每次都多加一份副本（第 3 节「规则恢复」；开发机上 heimdall 的停止和重新下发时间与 tailscaled 的恢复日志逐条对上）。Ratatoskr 不用策略路由。
+  - 处理：启动 daemon 前在 5199 加一条 `nop` 规则，不处理任何包，只让之后不指定优先级的规则落在 5198 及以下。它们和 tailscaled 规则的先后不变（原来就在前面），不用改其他插件。启动前和停止后删掉 tailscaled 规则的全部副本（此时没有 tailscaled 在恢复规则）；停止时也删掉占位规则。
+  - 运行中已经落在区间里的规则（Bifrost 升级前就加的），下次被删时还会多一份，之后它重新加到 5198；下次启停时副本清掉。
+  - 诊断文本的 `check_ip_rules` 报告某条规则最多的副本数，以及区间里其他程序的规则。
 
 ## 10. DNS
 

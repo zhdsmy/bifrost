@@ -16,6 +16,7 @@
 : "${BIFROST_LOG_KEEP_BYTES:=204800}"
 : "${BIFROST_CRASH_KEEP:=3}"
 : "${BIFROST_CRASH_LINES:=50}"
+: "${BIFROST_IPRULE_GUARD:=5199}"
 
 # Internal phase hook set only while job_daemon runs daemon_start/daemon_stop.
 _BIFROST_DAEMON_JOB=""
@@ -453,6 +454,39 @@ daemon_crash_note() {
     event watchdog "bifrostd exited (pid ${_dcn_pid:-unknown}, ran $_dcn_ran, oom killed: $_dcn_oom, go panic: $_dcn_panic); record: ${_dcn_name:-none}"
 }
 
+# tailscaled keeps its policy rules at pref 5210-5270 and adds all of them
+# again whenever any rule in 5200-5299 is deleted. It does not look for
+# copies, and kernels such as 4.1 accept duplicate rules, so each restore
+# leaves one more copy; a stop removes only one. A rule added without a pref
+# gets one less than the lowest pref after 0, so another program's rule
+# lands at 5209 and starts a restore each time that program deletes it.
+# A no-op rule at BIFROST_IPRULE_GUARD moves such rules below the range.
+
+# daemon_ip_rules_clear: remove the guard and every copy of tailscaled's
+# rules. Only while no tailscaled runs: a running one adds them back.
+daemon_ip_rules_clear() {
+    for _dirc_fam in -4 -6; do
+        ip "$_dirc_fam" rule show 2>/dev/null | awk -v g="$BIFROST_IPRULE_GUARD" '
+            $1 == g ":" && $NF == "nop" { print g, "nop"; next }
+            $1 == "5210:" && $NF == "main" { print "5210 table main"; next }
+            $1 == "5230:" && $NF == "default" { print "5230 table default"; next }
+            $1 == "5250:" && $NF == "unreachable" { print "5250 type unreachable"; next }
+            $1 == "5270:" && $NF == "52" { print "5270 table 52" }' |
+            while read -r _dirc_pref _dirc_key _dirc_val; do
+                ip "$_dirc_fam" rule del pref "$_dirc_pref" "$_dirc_key" ${_dirc_val:+"$_dirc_val"} 2>/dev/null
+            done
+    done
+}
+
+# daemon_ip_rules_guard: add the no-op rule in each family with policy rules.
+daemon_ip_rules_guard() {
+    for _dirg_fam in -4 -6; do
+        ip "$_dirg_fam" rule show >/dev/null 2>&1 || continue
+        ip "$_dirg_fam" rule add pref "$BIFROST_IPRULE_GUARD" nop 2>/dev/null ||
+            log daemon "could not add the ip $_dirg_fam rule guard at pref $BIFROST_IPRULE_GUARD"
+    done
+}
+
 # Launch and read the active profile under the caller's state lock.
 daemon_start_ready() {
     daemon_phase precheck 15
@@ -472,6 +506,8 @@ daemon_start_ready() {
     if ! daemon_running; then
         daemon_phase starting 35
         rm -f "$BIFROST_SOCK"
+        daemon_ip_rules_clear
+        daemon_ip_rules_guard
         _dst_port=$(cfg bifrost_port)
         set -- \
             "--statedir=$BIFROST_STATE" \
@@ -596,6 +632,7 @@ daemon_stop() {
         run_timeout "$BIFROST_CLEANUP_TIMEOUT" "$BIFROST_CORE" --cleanup >/dev/null 2>&1 ||
             log daemon "bifrostd --cleanup exited non-zero"
     fi
+    orig_running || daemon_ip_rules_clear
 
     BIFROST_ERR=""
     status_refresh || true

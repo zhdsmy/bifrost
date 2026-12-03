@@ -272,6 +272,34 @@ pidof_set tailscaled 5555
 ok stop-skip-cleanup-orig daemon_stop
 no stop-no-cleanup-orig grep -q cleanup "$MOCK_STATE/daemon.log"
 
+# Policy rules: start and stop remove the guard and every copy of tailscaled's
+# rules but not another program's rule; start then adds the guard.
+_ts4=$(printf '5210:\tfrom all fwmark 0x80000/0xff0000 lookup main\n5230:\tfrom all fwmark 0x80000/0xff0000 lookup default\n5250:\tfrom all fwmark 0x80000/0xff0000 unreachable\n5270:\tfrom all lookup 52\n')
+_dels="-4 rule del pref 5199 nop
+-4 rule del pref 5210 table main
+-4 rule del pref 5230 table default
+-4 rule del pref 5250 type unreachable
+-4 rule del pref 5270 table 52
+-4 rule del pref 5210 table main
+-4 rule del pref 5230 table default
+-4 rule del pref 5250 type unreachable
+-4 rule del pref 5270 table 52"
+fresh
+dbus_seed bifrost_enable=0 bifrost_magicdns=1
+ip_out "-4 rule show" "$(printf '0:\tfrom all lookup local\n5199:\tfrom all nop\n5209:\tfrom all fwmark 0x2333 lookup 233\n%s\n%s\n32766:\tfrom all lookup main\n' "$_ts4" "$_ts4")"
+: >"$MOCK_STATE/ip.log"
+ok start-ip-rules daemon_start
+eq start-ip-rules-del "$_dels" "$(grep ' rule del ' "$MOCK_STATE/ip.log")"
+eq start-ip-rules-guard "-4 rule add pref 5199 nop" "$(grep ' rule add ' "$MOCK_STATE/ip.log")"
+: >"$MOCK_STATE/ip.log"
+ok stop-ip-rules daemon_stop
+eq stop-ip-rules-del "$_dels" "$(grep ' rule del ' "$MOCK_STATE/ip.log")"
+pidof_set tailscaled 5555
+: >"$MOCK_STATE/ip.log"
+ok stop-ip-rules-orig daemon_stop
+no stop-ip-rules-orig-kept grep -q ' rule ' "$MOCK_STATE/ip.log"
+rm -f "$MOCK_STATE/pidof/tailscaled"
+
 # Failed restart while bifrost_enable=1 MUST keep watchdog cron registered!
 fresh
 dbus_seed bifrost_enable=1

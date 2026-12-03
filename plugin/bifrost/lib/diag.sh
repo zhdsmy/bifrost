@@ -544,6 +544,18 @@ _diag_jffs_free_kb() {
     fi
 }
 
+# _diag_ip_rules: most copies of one tailscaled policy rule in a family, and
+# the prefs of other rules in 5200-5299 (daemon.sh, BIFROST_IPRULE_GUARD).
+_diag_ip_rules() {
+    { ip -4 rule show; echo '-6'; ip -6 rule show; } 2>/dev/null | awk '
+        $1 == "-6" { fam = 6; next }
+        { p = $1 + 0 }
+        p < 5200 || p > 5299 { next }
+        p == 5210 || p == 5230 || p == 5250 || p == 5270 { if (++n[fam p] > m) m = n[fam p]; next }
+        !seen[p]++ { o = (o == "" ? p : o "," p) }
+        END { printf "copies=%d other=%s\n", m, (o == "" ? "none" : o) }'
+}
+
 # _diag_url_host <url>: print host of a non-official control server URL (else empty).
 _diag_url_host() {
     _duh_u=${1:-}
@@ -728,6 +740,7 @@ act_logs() {
             printf 'check_jffs_free_kb: %s\n' "$_al_jffs"
             printf 'check_time_synced: %s\n' "$_al_tsync"
             printf 'check_dnsmasq_conf_dir: %s\n' "$_al_conf_dir"
+            printf 'check_ip_rules: %s\n' "$(_diag_ip_rules)"
             printf '== bifrost.log ==\n'
             if [ -s "$BIFROST_LOG" ]; then
                 tail -n "$BIFROST_LOG_TAIL_LINES" "$BIFROST_LOG"
