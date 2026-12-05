@@ -1,6 +1,6 @@
 # Bifrost core third-party notices
 
-Main module `tailscale.com v1.106.3` is distributed under `LICENSE.tailscale`.
+Main module `tailscale.com v1.106.4` is distributed under `LICENSE.tailscale`.
 The binary links the Go standard library and 59 dependency modules.
 Identical license and notice texts appear once below.
 
@@ -50,7 +50,7 @@ Identical license and notice texts appear once below.
 | `github.com/tailscale/hujson` | `v0.0.0-20260727124030-b80ff77dac4f` | [BSD-3-Clause](#notice-31) |
 | `github.com/tailscale/netlink` | `v1.1.1-0.20240822203006-4d49adab4de7` | [Apache-2.0](#notice-32) |
 | `github.com/tailscale/peercred` | `v0.0.0-20250107143737-35a0c7bd7edc` | [BSD-3-Clause](#notice-33) |
-| `github.com/tailscale/wireguard-go` | `v0.0.0-20261121000637-a8c4fbf26d6c` | [MIT](#notice-34) |
+| `github.com/tailscale/wireguard-go` | `v0.0.0-20261204003109-5d2f71d36889` | [MIT](#notice-34) |
 | `github.com/vishvananda/netns` | `v0.0.5` | [Apache-2.0](#notice-32) |
 | `github.com/x448/float16` | `v0.8.4` | [MIT](#notice-35) |
 | `go4.org/mem` | `v0.0.0-20240501181205-ae6ca9944745` | [Apache-2.0](#notice-27) |

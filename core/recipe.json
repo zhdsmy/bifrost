@@ -1,7 +1,7 @@
 {
   "tailscale": {
-    "version": "1.106.3",
-    "commit": "7e9999a533f50c39f18919e1879bc48cd963036c"
+    "version": "1.106.4",
+    "commit": "495fc46e0376ace00c2c941cafd9d43a7be01e73"
   },
   "go": "1.27.4",
   "revision": 1,
