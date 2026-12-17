@@ -1,6 +1,6 @@
 # Bifrost core third-party notices
 
-Main module `tailscale.com v1.106.6` is distributed under `LICENSE.tailscale`.
+Main module `tailscale.com v1.106.7` is distributed under `LICENSE.tailscale`.
 The binary links the Go standard library and 59 dependency modules.
 Identical license and notice texts appear once below.
 
